@@ -218,7 +218,7 @@ Emit:
 
 **Critical:** emit both tags on the failure path too. Sandcastle parses the
 `<result>` block against the Zod schema in
-`hive/lib/sandcastle-worker-schema.js`. Without `<promise>COMPLETE</promise>`
+`hive/lib/sandcastle-worker-schema.cjs`. Without `<promise>COMPLETE</promise>`
 the run keeps going until the idle timeout. Do not retry the issue — humans
 triage `hive:failed`.
 
@@ -226,5 +226,5 @@ triage `hive:failed`.
 
 Every terminal state (shipped, failed, idle) emits exactly two tags in this
 order: the `<result>{…}</result>` JSON block (validated against the Zod
-schema in `hive/lib/sandcastle-worker-schema.js`), then
+schema in `hive/lib/sandcastle-worker-schema.cjs`), then
 `<promise>COMPLETE</promise>` to signal early termination.

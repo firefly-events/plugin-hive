@@ -92,7 +92,7 @@ For each resolved direction `N` (1-indexed):
 
 Total candidate count = `directions × variants` (defaults to 8-12 with 2-3 directions × 4 variants; can range up to 24 if `--variants 8`). If any per-direction generation fails, fail the whole run — do not ship a partial contact-sheet.
 
-**MCP tool ergonomics.** The openai-image server is wired in `.mcp.json` and exposes `generate_logo_concepts` + `edit_logo_concept` (see `hive/lib/openai-image-mcp-server.js`). Both tools error early on missing `OPENAI_API_KEY` and surface `403` as "API access may require a verified OpenAI organization" — propagate these messages verbatim to the user.
+**MCP tool ergonomics.** The openai-image server is wired in `.mcp.json` and exposes `generate_logo_concepts` + `edit_logo_concept` (see `hive/lib/openai-image-mcp-server.cjs`). Both tools error early on missing `OPENAI_API_KEY` and surface `403` as "API access may require a verified OpenAI organization" — propagate these messages verbatim to the user.
 
 ### 5. Render the contact-sheet HTML
 
@@ -208,7 +208,7 @@ When invoked with `--refine <TS>`:
 
 ## See also
 
-- [`hive/lib/openai-image-mcp-server.js`](../../hive/lib/openai-image-mcp-server.js) — MCP tool implementation (story `ulo-1`)
+- [`hive/lib/openai-image-mcp-server.cjs`](../../hive/lib/openai-image-mcp-server.cjs) — MCP tool implementation (story `ulo-1`)
 - [`hive/references/logo-exploration-artifacts.md`](../../hive/references/logo-exploration-artifacts.md) — on-disk artifact contract (story `ulo-4`)
 - [`hive/references/logo-finalization-flow.md`](../../hive/references/logo-finalization-flow.md) — downstream vector + brand-package flow (story `ulo-5`)
 - [`hive/references/brand-system-schema.yaml`](../../hive/references/brand-system-schema.yaml) — upstream brand-brief shape

@@ -46,8 +46,8 @@
  * Transport: gh CLI via node:child_process.execFile. No SDK dependency.
  *
  * YAML round-trip: js-yaml is BYO (try/catch import) per the pattern in
- * hive/lib/config.js, session-client.js, session-registry.js,
- * dreaming-replay.js. When unavailable, publishing throws a clear error
+ * hive/lib/config.js, session-client.cjs, session-registry.js,
+ * dreaming-replay.cjs. When unavailable, publishing throws a clear error
  * instructing the user to install it.
  *
  * Test seam: every function accepts an optional `_deps` parameter for DI

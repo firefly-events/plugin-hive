@@ -16,7 +16,7 @@ outcomes_loop:
     own_context: true
     spawn:
       substrate: messages
-      module: hive/lib/messages-session.js
+      module: hive/lib/messages-session.cjs
       entrypoint: runMessagesSession
       own_context: true
     aggregation:

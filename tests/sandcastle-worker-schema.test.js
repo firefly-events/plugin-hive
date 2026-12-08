@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Tests for hive/lib/sandcastle-worker-schema.js
+ * Tests for hive/lib/sandcastle-worker-schema.cjs
  *
  * Story: s2-sandcastle-worker-prompt (sandcastle-ops-layer)
  * Run:   node --test tests/sandcastle-worker-schema.test.js
@@ -30,7 +30,7 @@ const MODULE_PATH = path.join(
   '..',
   'hive',
   'lib',
-  'sandcastle-worker-schema.js'
+  'sandcastle-worker-schema.cjs'
 );
 
 function loadModule() {

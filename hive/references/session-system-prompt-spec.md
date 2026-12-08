@@ -454,7 +454,7 @@ messages = [
             {
                 "type": "tool_result",
                 "tool_use_id": "toolu_01XYZ",
-                "content": "hive/lib/messages-session.js:42:  const resp = await client.messages.create({...});",
+                "content": "hive/lib/messages-session.cjs:42:  const resp = await client.messages.create({...});",
             }
         ],
     },
@@ -471,7 +471,7 @@ messages = [
     "content": [
         {
             "type": "text",
-            "text": "Canonical example: hive/lib/messages-session.js:42. The call wraps client.messages.create with retry and stop_reason dispatch. Step complete."
+            "text": "Canonical example: hive/lib/messages-session.cjs:42. The call wraps client.messages.create with retry and stop_reason dispatch. Step complete."
         }
     ]
 }
@@ -493,9 +493,9 @@ execution:
   # substrate: sessions-cloud   # cloud adapter
 ```
 
-When `execution.substrate: sessions-cloud` is set, the substrate routes to `hive/lib/session-client.js` instead of the Messages-API loop above. Persona, prior-knowledge, and KG-decision composition rules from §2–§6 still apply — they get serialized into the cloud agent's bootstrap payload rather than into a `system:` argument. The cloud adapter does issue a remote close on cleanup. See [`hive-cloud-roadmap.md`](./hive-cloud-roadmap.md) (S16 stub) for the cloud-mode rollout plan; that document may not yet exist on `main` and is forward-referenced for continuity.
+When `execution.substrate: sessions-cloud` is set, the substrate routes to `hive/lib/session-client.cjs` instead of the Messages-API loop above. Persona, prior-knowledge, and KG-decision composition rules from §2–§6 still apply — they get serialized into the cloud agent's bootstrap payload rather than into a `system:` argument. The cloud adapter does issue a remote close on cleanup. See [`hive-cloud-roadmap.md`](./hive-cloud-roadmap.md) (S16 stub) for the cloud-mode rollout plan; that document may not yet exist on `main` and is forward-referenced for continuity.
 
-Wave 3 does **not** migrate consumers to the cloud substrate. PR #50 (`ed075d3`) wired `session-client.js` to the Sessions API correctly per the actual API contract; the historical drift was in this spec's prior §1, not in that code. Cloud-mode bootstrap (`agent_id` + `environment_id` provisioning) is deferred to the Hive Cloud epic — under `sessions-cloud`, the substrate emits a clear capability error pointing at the bootstrap requirement instead of a confusing API error.
+Wave 3 does **not** migrate consumers to the cloud substrate. PR #50 (`ed075d3`) wired `session-client.cjs` to the Sessions API correctly per the actual API contract; the historical drift was in this spec's prior §1, not in that code. Cloud-mode bootstrap (`agent_id` + `environment_id` provisioning) is deferred to the Hive Cloud epic — under `sessions-cloud`, the substrate emits a clear capability error pointing at the bootstrap requirement instead of a confusing API error.
 
 ---
 

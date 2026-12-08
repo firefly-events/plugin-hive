@@ -139,4 +139,4 @@ Echo the asset record (YAML block, as specified in the invocation contract) so t
 - `hive/agents/ui-designer.md` — Frame0 CLI quick-reference and vector backend conventions
 - `skills/logo-exploration/SKILL.md` — raster backend usage (openai-image MCP flow)
 - `hive/agents/ad-creative.md` — primary invoker for raster ad assets (b3)
-- `hive/lib/openai-image-mcp-server.js` — MCP tool implementation
+- `hive/lib/openai-image-mcp-server.cjs` — MCP tool implementation

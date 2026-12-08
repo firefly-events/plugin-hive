@@ -200,7 +200,7 @@ const result = await run({
   // defaults to matching runtime `id -u`, which can be 1001 on newer
   // ubuntu-latest images → "UID mismatch" error.
   // Forward auth + gh CLI tokens via the SANDBOX provider's env (matches
-  // hive/lib/sandcastle-worker-runner.js cron pattern exactly — passing
+  // hive/lib/sandcastle-worker-runner.cjs cron pattern exactly — passing
   // these via `run({ env })` failed at runtime). Without this the inner
   // claude-code CLI crashes with "Not logged in · Please run /login".
   sandbox: docker({

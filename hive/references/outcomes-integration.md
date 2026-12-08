@@ -10,7 +10,7 @@ in an Outcomes loop.
 - Convergence is driven by the shared rubric file:
   [`rubric-format.md`](rubric-format.md).
 - Each iteration runs own-context graders on the Messages-API substrate from S5
-  via [`hive/lib/messages-session.js`](../lib/messages-session.js).
+  via [`hive/lib/messages-session.cjs`](../lib/messages-session.cjs).
 - Grader verdicts aggregate with this precedence:
   `needs_revision` → `needs_optimization` → `passed`.
 - The loop terminates when either:

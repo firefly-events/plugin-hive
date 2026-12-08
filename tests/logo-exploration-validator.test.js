@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const validator = require('../hive/lib/logo-exploration-validator.js');
+const validator = require('../hive/lib/logo-exploration-validator.cjs');
 
 function makeTempRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'logo-exploration-validator-'));

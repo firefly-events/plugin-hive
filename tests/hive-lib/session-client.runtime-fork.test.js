@@ -1,5 +1,5 @@
 /**
- * Exhaustive runtime fork coverage for session-client.js substrate dispatch.
+ * Exhaustive runtime fork coverage for session-client.cjs substrate dispatch.
  *
  * Story s8-a4-substrate-flag-default-flip. Covers the four substrate/adapter
  * states plus the derived cloud_mode helper and precedence logging.
@@ -98,7 +98,7 @@ function makeMessagesClient(recordedCalls) {
 }
 
 async function runSessionWithMessagesStub(sessionClient, recordedCalls, overrides) {
-  const messagesSession = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'messages-session.js'));
+  const messagesSession = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'messages-session.cjs'));
   messagesSession.__setClientFactoryForTesting(() => makeMessagesClient(recordedCalls));
   try {
     return await sessionClient.runSession({
@@ -117,7 +117,7 @@ test('case a — default config resolves to messages substrate and routes to mes
   const restore = stubAnthropicSdk();
   try {
     await withEnv({ ANTHROPIC_API_KEY: 'test-key', HIVE_EXECUTION_SUBSTRATE: undefined }, async () => {
-      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.js'));
+      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.cjs'));
       const recordedCalls = [];
       const result = await runSessionWithMessagesStub(sessionClient, recordedCalls, {});
 
@@ -138,7 +138,7 @@ test('case b — sessions-cloud with cloud-adapter.enabled=true routes to the Se
 
   try {
     await withEnv({ ANTHROPIC_API_KEY: 'test-key', HIVE_EXECUTION_SUBSTRATE: undefined }, async () => {
-      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.js'));
+      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.cjs'));
       await assert.rejects(
         () => sessionClient.runSession({
           system: 'sys',
@@ -168,7 +168,7 @@ test('case c — sessions-cloud with cloud-adapter.enabled=false fails fast with
 
   try {
     await withEnv({ ANTHROPIC_API_KEY: 'test-key', HIVE_EXECUTION_SUBSTRATE: undefined }, async () => {
-      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.js'));
+      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.cjs'));
       await assert.rejects(
         () => sessionClient.runSession({
           system: 'sys',
@@ -198,7 +198,7 @@ test('case d — messages with leftover cloud-adapter.enabled=true warns and sti
 
   try {
     await withEnv({ ANTHROPIC_API_KEY: 'test-key', HIVE_EXECUTION_SUBSTRATE: undefined }, async () => {
-      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.js'));
+      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.cjs'));
       const recordedCalls = [];
 
       await withPatchedConsole('warn', async (warnCalls) => {
@@ -215,7 +215,7 @@ test('case d — messages with leftover cloud-adapter.enabled=true warns and sti
 });
 
 test('case e — runtime-mode.getCloudMode is derived from execution.substrate only', () => {
-  const runtimeMode = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'runtime-mode.js'));
+  const runtimeMode = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'runtime-mode.cjs'));
 
   assert.equal(runtimeMode.getCloudMode({
     execution: { substrate: 'sessions-cloud' },
@@ -242,7 +242,7 @@ test('case f — env substrate overrides project config and logs only structured
       ANTHROPIC_API_KEY: 'test-key',
       HIVE_EXECUTION_SUBSTRATE: 'messages',
     }, async () => {
-      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.js'));
+      const sessionClient = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'session-client.cjs'));
       const recordedCalls = [];
 
       await withPatchedConsole('info', async (infoCalls) => {

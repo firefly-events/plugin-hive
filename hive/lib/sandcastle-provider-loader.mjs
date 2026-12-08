@@ -1,6 +1,6 @@
 // hive/lib/sandcastle-provider-loader.mjs
 //
-// ESM sibling of hive/lib/sandcastle-provider.js.
+// ESM sibling of hive/lib/sandcastle-provider.cjs.
 //
 // @ai-hero/sandcastle ships ESM-only: its package.json `exports` field has no
 // `require` keys, so the CJS factory's default loaders
@@ -30,7 +30,7 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const cjsFactory = require("./sandcastle-provider.js");
+const cjsFactory = require("./sandcastle-provider.cjs");
 
 let cachedDeps;
 

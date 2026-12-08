@@ -5,12 +5,12 @@ Shared on-disk contract for the hybrid logo flow described in
 `/logo-exploration` (story `ulo-2-logo-exploration-skill`) writes and what
 `/brand-system` (story `ulo-3-brand-system-handoff`) and downstream
 finalization steps consume. Centralizing the layout here prevents the
-wrapper (`hive/lib/openai-image-mcp-server.js`), the skill, and the
+wrapper (`hive/lib/openai-image-mcp-server.cjs`), the skill, and the
 brand-system from each inventing their own conventions.
 
 This document is the single source of truth for the layout. The
 machine-checkable subset is implemented in
-`hive/lib/logo-exploration-validator.js`.
+`hive/lib/logo-exploration-validator.cjs`.
 
 ---
 
@@ -73,7 +73,7 @@ are added later in the lifecycle and their absence is not an error.
 | `contact-sheet.html` | Self-contained HTML grid of every candidate, grouped by direction. The human review surface. Follows `hive/references/html-preview-format.md`. | `/logo-exploration` |
 | `prompts.md` | Provenance log: the exact brand brief excerpt, each direction's prompt, model parameters (model name, size, variants), and generation timestamp. Lets a future reader reproduce or audit the run. | `/logo-exploration` |
 | `direction-<N>/` | One subdirectory per concept direction in the brand brief. `<N>` is a 1-indexed integer matching the direction's position in the brief. | `/logo-exploration` |
-| `direction-<N>/<i>.png` | Logo candidate raster, `<i>` is 0-indexed in `[0..3]`. Four candidates per direction per the `generate_logo_concepts` MCP tool contract. | `/logo-exploration` (via `hive/lib/openai-image-mcp-server.js`) |
+| `direction-<N>/<i>.png` | Logo candidate raster, `<i>` is 0-indexed in `[0..3]`. Four candidates per direction per the `generate_logo_concepts` MCP tool contract. | `/logo-exploration` (via `hive/lib/openai-image-mcp-server.cjs`) |
 | `selected.yaml` | Human-authored selection record (schema below). Absent until a human picks a winner. | Human reviewer |
 | `edits/` | Refinement outputs from `/logo-exploration --refine`. Each filename encodes which selected candidate was the basis: `direction-<D>-candidate-<C>-edit-<N>.png` (e.g. `direction-2-candidate-1-edit-0.png` for candidate `1.png` from `direction-2/`). | `/logo-exploration --refine` |
 
@@ -133,7 +133,7 @@ does not require `.gitkeep` — it is a git-tracking convenience only.
 
 ## Validator
 
-`hive/lib/logo-exploration-validator.js` exposes
+`hive/lib/logo-exploration-validator.cjs` exposes
 `validateExplorationDir(dirPath)`. It returns:
 
 ```js

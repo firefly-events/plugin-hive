@@ -331,7 +331,7 @@ The dispatch workflow reads one of three auth secrets, depending on
 | `openai` | `OPENAI_API_KEY` | OpenAI Platform — per-token API billing |
 
 The bridge passes the configured secret into the Sandcastle container at
-run time; the existing [`sandcastle-log-redaction.js`](../../hive/lib/sandcastle-log-redaction.js)
+run time; the existing [`sandcastle-log-redaction.cjs`](../../hive/lib/sandcastle-log-redaction.cjs)
 strips it from sandbox stdout.
 
 ### Rotation procedure

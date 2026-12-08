@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Tests for hive/lib/sandcastle-worker-runner.js
+ * Tests for hive/lib/sandcastle-worker-runner.cjs
  *
  * Story: s2-sandcastle-worker-prompt (sandcastle-ops-layer)
  * Run:   node --test tests/sandcastle-worker-runner.test.js
@@ -9,7 +9,7 @@
  * Mocking: @ai-hero/sandcastle is NOT installed at the repo root (no root
  * package.json deps; sandcastle is per-consumer BYO). All tests inject a
  * `_deps` object containing fakes for `run`, `claudeCode`, and `docker`.
- * This is documented as a test seam in sandcastle-worker-runner.js.
+ * This is documented as a test seam in sandcastle-worker-runner.cjs.
  *
  * Covers:
  *  AC-1 runOnce passes the correct promptFile to run()
@@ -32,7 +32,7 @@ const MODULE_PATH = path.join(
   '..',
   'hive',
   'lib',
-  'sandcastle-worker-runner.js'
+  'sandcastle-worker-runner.cjs'
 );
 
 function loadModule() {

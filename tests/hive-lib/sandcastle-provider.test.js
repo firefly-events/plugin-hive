@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Tests for hive/lib/sandcastle-provider.js
+ * Tests for hive/lib/sandcastle-provider.cjs
  *
  * Story: s2-provider-wrap (sandcastle-adoption-followon)
  * Run:   node tests/hive-lib/sandcastle-provider.test.js
@@ -15,7 +15,7 @@
  *     - dockerFactory: (opts) => provider    — captures docker path
  *     - createWorktreeFn: (opts) => Worktree — captures branchStrategy
  *   This is a DI seam (test seam only, not public API) documented in
- *   hive/lib/sandcastle-provider.js.
+ *   hive/lib/sandcastle-provider.cjs.
  *
  * Covers:
  *  AC-1  Version preflight failure — 0.5.9 (below lower bound)
@@ -33,7 +33,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const MODULE_PATH = path.join(__dirname, '..', '..', 'hive', 'lib', 'sandcastle-provider.js');
+const MODULE_PATH = path.join(__dirname, '..', '..', 'hive', 'lib', 'sandcastle-provider.cjs');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -270,7 +270,7 @@ test('cleanup ownership — no executable code references .claude/worktrees (com
   assert.doesNotMatch(
     executableLines,
     /\.claude[/\\]worktrees/,
-    'sandcastle-provider.js must not contain executable code referencing .claude/worktrees',
+    'sandcastle-provider.cjs must not contain executable code referencing .claude/worktrees',
   );
 });
 
