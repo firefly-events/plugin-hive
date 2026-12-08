@@ -186,9 +186,10 @@ async function kgWrite(triples, sourceEpic, sourceAgent) {
   // Dynamic require to avoid hard dependency when SQLite not available
   let sqlite3;
   try {
-    sqlite3 = requireCjs('better-sqlite3');
-  } catch {
-    throw new Error('better-sqlite3 not available — cannot write KG triples');
+    sqlite3 = requireCjs('./session-sqlite.cjs').loadSqlite();
+  } catch (err) {
+    // Message prefix is matched by kg-emit.js; keep it.
+    throw new Error(`better-sqlite3 not available — cannot write KG triples (${err.message})`);
   }
 
   let db;
@@ -242,9 +243,10 @@ async function kgWrite(triples, sourceEpic, sourceAgent) {
 async function kgSupersede(subject, predicate, priorObject, newObject, sourceEpic, sourceAgent) {
   let sqlite3;
   try {
-    sqlite3 = requireCjs('better-sqlite3');
-  } catch {
-    throw new Error('better-sqlite3 not available — cannot write KG triples');
+    sqlite3 = requireCjs('./session-sqlite.cjs').loadSqlite();
+  } catch (err) {
+    // Message prefix is matched by kg-emit.js; keep it.
+    throw new Error(`better-sqlite3 not available — cannot write KG triples (${err.message})`);
   }
 
   let db;

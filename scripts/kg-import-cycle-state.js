@@ -237,7 +237,8 @@ async function main() {
   let db;
   let insertStmt;
   if (!DRY_RUN) {
-    const Database = require('better-sqlite3');
+    // better-sqlite3, or node:sqlite when the native addon can't load (PANT-1651).
+    const Database = require('../hive/lib/session-sqlite.cjs').loadSqlite();
     db = new Database(DB_PATH);
     // SQLite leaves FK enforcement off per-connection — without this, an
     // undeclared predicate inserts silently despite the schema's
@@ -367,7 +368,8 @@ async function main() {
 }
 
 main().catch(err => {
-  if (err.code === 'MODULE_NOT_FOUND' && err.message.includes('better-sqlite3')) {
+  if ((err.code === 'MODULE_NOT_FOUND' && err.message.includes('better-sqlite3'))
+    || String(err.message).includes('better-sqlite3 not available')) {
     console.error('Error: better-sqlite3 is required for real imports.');
     console.error('Install with: npm install better-sqlite3');
     console.error('Or use --dry-run to preview without writing to the database.');
