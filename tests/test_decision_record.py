@@ -54,7 +54,7 @@ def test_profile_constants_match_vendored_pantheon_schema():
     assert schema["definitions"]["ticketKey"]["pattern"] == dr.TICKET_RE.pattern
 
 
-def test_migrated_pantheon_records_validate():
+def test_fixture_records_validate():
     for path in sorted((FIXTURES / "records").glob("*.md")):
         assert dr.validate_file(path) == [], path.name
 
@@ -78,11 +78,11 @@ def test_validate_refuses_profile_violations(mutation, message):
 
 
 def test_front_matter_round_trip_preserves_data():
-    text = (FIXTURES / "records" / "signal-park-mechanism.md").read_text()
+    text = (FIXTURES / "records" / "EXMPL-12-push-resume-for-parked-jobs.md").read_text()
     data, body = dr.split_record(text)
     again, body2 = dr.split_record(dr.render_front_matter(data) + body)
     assert again == data and body2 == body
-    assert data["prs"] == ["https://github.com/mdostal/pantheon-v2/pull/523"]
+    assert data["prs"] == ["https://github.com/example-org/example-repo/pull/34"]
 
 
 # ---- flag (plan) -----------------------------------------------------------
@@ -170,12 +170,12 @@ def test_redraft_updates_proposed_but_not_accepted(tmp_path):
 
 
 def test_accept_flips_status_fills_prs_and_writes_superseded_by(tmp_path):
-    shutil.copy(FIXTURES / "records" / "signal-park-mechanism.md", tmp_path)
-    new = Path(dr.draft(spec(supersedes=["PANT-1252"]), tmp_path)["path"])
+    shutil.copy(FIXTURES / "records" / "EXMPL-12-push-resume-for-parked-jobs.md", tmp_path)
+    new = Path(dr.draft(spec(supersedes=["EXMPL-12"]), tmp_path)["path"])
     result = dr.accept(new, PR)
     data, _ = dr.split_record(new.read_text())
     assert data["status"] == "accepted" and data["prs"] == [PR]
-    old, _ = dr.split_record((tmp_path / "signal-park-mechanism.md").read_text())
+    old, _ = dr.split_record((tmp_path / "EXMPL-12-push-resume-for-parked-jobs.md").read_text())
     assert old["status"] == "superseded" and old["superseded-by"] == "PANT-1900"
     assert len(result["changed"]) == 2
     for path in tmp_path.glob("*.md"):
@@ -200,12 +200,12 @@ def test_accept_refuses_bad_pr_and_rejected_record(tmp_path):
 
 
 def test_accept_refuses_record_already_superseded_by_another(tmp_path):
-    shutil.copy(FIXTURES / "records" / "signal-park-mechanism.md", tmp_path)
-    old = tmp_path / "signal-park-mechanism.md"
+    shutil.copy(FIXTURES / "records" / "EXMPL-12-push-resume-for-parked-jobs.md", tmp_path)
+    old = tmp_path / "EXMPL-12-push-resume-for-parked-jobs.md"
     data, body = dr.split_record(old.read_text())
     data.update({"status": "superseded", "superseded-by": "PANT-1800"})
     old.write_text(dr.render_front_matter(data) + body)
-    new = Path(dr.draft(spec(supersedes=["PANT-1252"]), tmp_path)["path"])
+    new = Path(dr.draft(spec(supersedes=["EXMPL-12"]), tmp_path)["path"])
     with pytest.raises(dr.RecordError, match="already superseded by PANT-1800"):
         dr.accept(new, PR)
     assert dr.split_record(new.read_text())[0]["status"] == "proposed"
