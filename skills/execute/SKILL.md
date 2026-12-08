@@ -260,6 +260,7 @@ Graph completion is an **artifact-readiness signal only** — not a per-story do
    - **Commit per story** — enforced by the per-mode serial-commit gate (see `execute-mode-cc-workflows/SKILL.md` Step 3 and `references/team-execution.md` per-story commit pattern). One `git commit` per terminal-passed story; commit subject prefix `[<story-id>]`.
    - **Worktree per epic (recommended)** — when `cc-workflows` mode is selected, isolate the whole `/execute` run to a dedicated worktree at `.claude/worktrees/<epic-id>/` per `feedback_cc_workflows_worktree_required.md`. The worktree is created once at step 6 entry and removed at step 8 close (operator choice via `ExitWorktree`).
    - **PR per epic** — opened at step 8 close, after every story is `completed`. One PR per `feat/<epic-id>` against `epic.git_flow.base_branch`. Do NOT open per-story PRs.
+   - **Decision record on the story branch** — for a story with `decision_record.required: true`, invoke **decision-record** in `commit` mode (`skills/decision-record/SKILL.md`) before the story's commit. It drafts the record if `/plan` had no ticket key, runs `python3 hive/lib/decision_record.py validate <path> --require-evidence`, and stages `docs/decisions/<TICKET>-<slug>.md` with the story's code. A validation failure blocks the story's commit. Add the `Decision record: <permalink>` line to the PR body. Never push a record straight to the base branch.
 
 7. **Sequential execution.** Follow **`references/sequential-execution.md`** for the step-by-step workflow within each story, sidecar injection at the review step, episode records, gate checks, and respawn monitoring.
 
@@ -511,6 +512,7 @@ greenfield/early projects and logs once per run. No new error handling
 - **`references/sequential-execution.md`** — Per-story workflow steps, sidecar injection at review, episode records, gate checks
 - `hive/references/agent-teams-guide.md` — Team mechanics and limitations
 - `hive/references/methodology-routing.md` — Methodology selection
+- `skills/decision-record/SKILL.md` — `commit` mode: validate and stage a story's MADR on its branch (step 6h)
 - `hive/references/episode-schema.md` — Status marker format. Episode markers remain the authoritative evidence for workflow steps; story YAML `status:` is a lifecycle projection and may be written only for command-owned transitions defined in `status-lifecycle.md`.
 - `hive/references/status-lifecycle.md` — Canonical command-owned story lifecycle; `/execute` owns only the success-gated `pending -> in_progress` dispatch projection.
 
