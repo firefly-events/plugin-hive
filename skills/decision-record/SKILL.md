@@ -47,7 +47,7 @@ The body is the MADR 4 minimal template plus two required sections: **Considered
 1. Run `flag --story <story.yaml>`. It reads `files_to_modify`, `context.key_files`, the title, the description and `design_decisions`, and applies the significance checklist:
    - **contract-change**: `contracts/`, `schemas/`, `*.schema.json`, OpenAPI, `.proto`, or the text names a contract / breaking / wire-format change
    - **new-dependency-or-god**: a dependency manifest (`package.json`, `pyproject.toml`, `requirements*.txt`, `go.mod`, `Cargo.toml`), `pantheon.gods.yaml`, `plugins.manifest.yaml`
-   - **security-boundary**: auth, permissions, secrets, credentials, middleware, RBAC/ACL, CI workflows, sandboxing
+   - **security-boundary**: auth (as a path segment: `auth/`, `oauth_client.py`, `jwt-verify.ts`, not `authors.md`), permissions, secrets, credentials, middleware, RBAC/ACL, CI workflows, sandboxing
    - **irreversible-migration**: `migrations/`, `*.sql`, or the text names an irreversible, data or schema migration
 2. If `significant` is false, write nothing. Most stories have no record, and that is the point: the gate is strict to avoid record bloat.
 3. If `significant` is true, add this block to the story YAML. Copy the helper's `reasons` verbatim:

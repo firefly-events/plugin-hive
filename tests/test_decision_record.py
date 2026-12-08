@@ -104,6 +104,19 @@ def test_flag_marks_each_checklist_item(path, reason):
     assert reason in {r["reason"] for r in result["reasons"]}
 
 
+@pytest.mark.parametrize(
+    "path",
+    [".github/workflows/ci.yml", "./.github/workflows/release.yaml", "api/oauth_client.py", "svc/jwt-verify.ts"],
+)
+def test_flag_marks_security_paths(path):
+    assert "security-boundary" in {r["reason"] for r in dr.flag([path])["reasons"]}
+
+
+@pytest.mark.parametrize("path", ["docs/authors.md", "hive/lib/author_utils.py", "src/authoring/editor.tsx"])
+def test_flag_ignores_auth_lookalikes(path):
+    assert dr.flag([path]) == {"significant": False, "reasons": []}
+
+
 def test_flag_leaves_ordinary_story_unflagged():
     result = dr.flag(["src/components/Button.tsx", "README.md"], "Tweak button padding")
     assert result == {"significant": False, "reasons": []}
@@ -136,6 +149,13 @@ def test_draft_writes_valid_proposed_record(tmp_path):
     assert dr.validate(data, body, require_evidence=True) == []
     for heading in ("## Considered Options", "### Confirmation", "## Pros and Cons of the Options", "## Evidence"):
         assert heading in body
+
+
+def test_draft_option_without_pros_or_cons_has_no_double_blank(tmp_path):
+    options = [{"name": "Ticket key ids", "pros": ["never collide"]}, {"name": "NNNN sequential ids"}]
+    body = Path(dr.draft(spec(options=options), tmp_path)["path"]).read_text()
+    assert "\n\n\n" not in body
+    assert "### NNNN sequential ids\n\n- No pros or cons recorded.\n" in body
 
 
 def test_draft_refuses_uncited_evidence(tmp_path):

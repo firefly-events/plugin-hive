@@ -90,7 +90,6 @@ SIGNIFICANCE_RULES: dict[str, tuple[str, ...]] = {
         "pantheon.web-plugins.json",
     ),
     "security-boundary": (
-        "*auth*",
         "*/permissions*",
         "*secret*",
         "*credential*",
@@ -104,6 +103,14 @@ SIGNIFICANCE_RULES: dict[str, tuple[str, ...]] = {
         "*migrations/*",
         "*/migrate*",
         "*.sql",
+    ),
+}
+# Path segments (split on / . _ -) that mark the same classes. A token match
+# is stricter than a substring glob: `core/auth/session.ts` and
+# `api/oauth_client.py` flag, `docs/authors.md` and `author_utils.py` do not.
+SIGNIFICANCE_TOKENS: dict[str, frozenset[str]] = {
+    "security-boundary": frozenset(
+        {"auth", "authn", "authz", "authentication", "authorization", "oauth", "oauth2", "oidc", "saml", "sso", "jwt"}
     ),
 }
 # Free-text markers in a story description that mean the same thing.
@@ -292,9 +299,22 @@ def validate_file(path: Path, *, require_evidence: bool = False) -> list[str]:
 # --------------------------------------------------------------------------- #
 
 
+def _normalize(path: str) -> str:
+    # Drop a leading "./" only; str.lstrip("./") would also eat the dot of
+    # ".github/..." and break the CI-workflow rule.
+    path = path.strip()
+    while path.startswith("./"):
+        path = path[2:]
+    return path
+
+
 def _match(path: str, patterns: Iterable[str]) -> bool:
-    path = path.strip().lstrip("./")
+    path = _normalize(path)
     return any(fnmatch.fnmatch(path, p) or fnmatch.fnmatch(path.lower(), p) for p in patterns)
+
+
+def _has_token(path: str, tokens: frozenset[str]) -> bool:
+    return any(t in tokens for t in re.split(r"[/._\-]+", _normalize(path).lower()) if t)
 
 
 def flag(paths: Iterable[str], text: str = "", new_files: Iterable[str] = ()) -> dict[str, Any]:
@@ -307,7 +327,8 @@ def flag(paths: Iterable[str], text: str = "", new_files: Iterable[str] = ()) ->
     seen: set[tuple[str, str]] = set()
     for path in [*paths, *new_files]:
         for reason, patterns in SIGNIFICANCE_RULES.items():
-            if _match(path, patterns) and (reason, path) not in seen:
+            hit = _match(path, patterns) or _has_token(path, SIGNIFICANCE_TOKENS.get(reason, frozenset()))
+            if hit and (reason, path) not in seen:
                 seen.add((reason, path))
                 reasons.append({"reason": reason, "evidence": f"files_to_modify: {path}"})
     lowered = text.lower()
@@ -384,10 +405,11 @@ def render_body(spec: dict[str, Any]) -> str:
     if any(o.get("pros") or o.get("cons") for o in options):
         lines += ["## Pros and Cons of the Options", ""]
         for o in options:
-            lines += [f"### {o['name']}", ""]
-            lines += [f"- Good, because {p}" for p in o.get("pros") or []]
-            lines += [f"- Bad, because {c}" for c in o.get("cons") or []]
-            lines.append("")
+            items = [f"- Good, because {p}" for p in o.get("pros") or []]
+            items += [f"- Bad, because {c}" for c in o.get("cons") or []]
+            # An option with no pros or cons still gets a line, so the section
+            # never has two blank lines in a row (markdownlint MD012).
+            lines += [f"### {o['name']}", ""] + (items or ["- No pros or cons recorded."]) + [""]
     lines += ["## Evidence", ""] + [f"- {e}" for e in spec.get("evidence") or []] + [""]
     more = spec.get("more_information")
     if more:
