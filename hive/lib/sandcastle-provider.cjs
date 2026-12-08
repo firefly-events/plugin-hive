@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * hive/lib/sandcastle-provider.js
+ * hive/lib/sandcastle-provider.cjs
  *
  * Centralised Sandcastle provider wrapper for Hive.
  *
@@ -10,7 +10,7 @@
  * Responsibilities:
  *  1. Runtime version preflight — fails fast before any Sandcastle module is
  *     constructed when @ai-hero/sandcastle is outside >=0.5.10 <0.6.0.
- *  2. Wraps the Sandcastle logger via hive/lib/sandcastle-log-redaction.js
+ *  2. Wraps the Sandcastle logger via hive/lib/sandcastle-log-redaction.cjs
  *     BEFORE constructing the SandboxProvider (so even startup log lines are
  *     sanitised).
  *  3. Provides Hive defaults: Podman by default, Docker opt-in, userns:false,
@@ -25,7 +25,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 
-const { wrapSandcastleLogger } = require('./sandcastle-log-redaction.js');
+const { wrapSandcastleLogger } = require('./sandcastle-log-redaction.cjs');
 
 // ---------------------------------------------------------------------------
 // Inline semver satisfaction check for >=0.5.10 <0.6.0

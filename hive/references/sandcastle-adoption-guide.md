@@ -49,7 +49,7 @@ To rotate a key: delete `.sandcastle/codex-config/auth.json`, update `OPENAI_API
 
 ## 2. Provider Defaults
 
-The `hive/lib/sandcastle-provider.js` wrapper exports `createSandcastleProvider`. All Sandcastle provider construction must go through this wrapper. Never construct `SandboxProvider` inline — the wrapper applies log redaction before provider construction, and inline construction bypasses that.
+The `hive/lib/sandcastle-provider.cjs` wrapper exports `createSandcastleProvider`. All Sandcastle provider construction must go through this wrapper. Never construct `SandboxProvider` inline — the wrapper applies log redaction before provider construction, and inline construction bypasses that.
 
 | Option | Default | Notes |
 |---|---|---|
@@ -139,7 +139,7 @@ If your story always commits its work before returning (which the standard execu
 
 ## 6. Log Redaction
 
-`hive/lib/sandcastle-log-redaction.js` wraps the Sandcastle logger before provider construction. This is why inline `SandboxProvider` construction is prohibited — the wrapper ensures redaction is installed before any Sandcastle startup log lines are emitted.
+`hive/lib/sandcastle-log-redaction.cjs` wraps the Sandcastle logger before provider construction. This is why inline `SandboxProvider` construction is prohibited — the wrapper ensures redaction is installed before any Sandcastle startup log lines are emitted.
 
 **V1 coverage — four forms:**
 
@@ -233,8 +233,8 @@ Key files:
 | Setup skill | `skills/hive/skills/sandbox-setup/SKILL.md` |
 | Setup checklist | `hive/references/sandcastle-setup-checklist.md` |
 | Mode skill | `skills/hive/skills/execute-mode-sandcastle/SKILL.md` |
-| Provider wrapper | `hive/lib/sandcastle-provider.js` |
-| Log redaction | `hive/lib/sandcastle-log-redaction.js` |
+| Provider wrapper | `hive/lib/sandcastle-provider.cjs` |
+| Log redaction | `hive/lib/sandcastle-log-redaction.cjs` |
 | Upstream #191 watch | `.pHive/upstream-watch/sandcastle-191.md` |
 | Warm-pool placeholder | `hive/references/sandcastle-warm-pool-placeholder.md` |
 | Validation evidence | `.pHive/epics/sandcastle-adoption-followon/docs/merge-validation-results.md` |

@@ -53,7 +53,7 @@ the option boundary (see "Provider-Wrapper Contract" below).
 
 ## Provider-Wrapper Contract
 
-The wrapper at `hive/lib/sandcastle-provider.js` enforces the V1 minimal-hooks contract at call
+The wrapper at `hive/lib/sandcastle-provider.cjs` enforces the V1 minimal-hooks contract at call
 time (option boundary), before any Sandcastle module is constructed:
 
 1. **Deferred hook points rejected:** Passing `hooks.host.onSandboxReady` or
@@ -103,7 +103,7 @@ The following are explicitly deferred and must not be configured via the provide
 
 ## Cross-References
 
-- **Provider wrapper implementation:** `hive/lib/sandcastle-provider.js` — hook validation logic
+- **Provider wrapper implementation:** `hive/lib/sandcastle-provider.cjs` — hook validation logic
   at Step 0, hook wiring at "Hook wiring — V1 minimal" comment block.
 - **Hook tests:** `tests/hive-lib/sandcastle-provider-hooks.test.js` — covers deferred-key
   rejection, `HostHookCmd` shape validation (`sudo`/`cwd` rejection), and happy-path wiring.

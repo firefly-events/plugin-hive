@@ -26,7 +26,7 @@ const Module = require('node:module');
 
 const REPO_ROOT = path.join(__dirname, '..', '..');
 const REGISTRY_PATH_MOD = path.join(REPO_ROOT, 'hive', 'lib', 'session-registry.js');
-const CLIENT_PATH_MOD = path.join(REPO_ROOT, 'hive', 'lib', 'session-client.js');
+const CLIENT_PATH_MOD = path.join(REPO_ROOT, 'hive', 'lib', 'session-client.cjs');
 const SDK_NAME = '@anthropic-ai/sdk';
 
 function freshRequire(modPath) {
@@ -35,7 +35,7 @@ function freshRequire(modPath) {
 }
 
 /**
- * Stub @anthropic-ai/sdk AND js-yaml so session-client.js + session-registry.js
+ * Stub @anthropic-ai/sdk AND js-yaml so session-client.cjs + session-registry.js
  * can load in a test env without those deps installed (project follows
  * BYO-enhancements — no root package.json).
  *
@@ -309,7 +309,7 @@ test('case d2 — runSession({substrate:"messages"}) reachable under harness opt
 
     // And the messages-session module exposes the harness seam used by
     // s5's runtime-fork test.
-    const messagesSession = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'messages-session.js'));
+    const messagesSession = freshRequire(path.join(REPO_ROOT, 'hive', 'lib', 'messages-session.cjs'));
     assert.equal(typeof messagesSession.__setClientFactoryForTesting, 'function',
       'messages-session must expose __setClientFactoryForTesting harness seam');
   } finally {

@@ -108,7 +108,7 @@ test('case d — graders spawn via messages-session substrate from s5', () => {
   const graderSpawn = workflow.outcomes_loop.graders.spawn;
 
   assert.equal(graderSpawn.substrate, 'messages');
-  assert.equal(graderSpawn.module, 'hive/lib/messages-session.js');
+  assert.equal(graderSpawn.module, 'hive/lib/messages-session.cjs');
   assert.equal(graderSpawn.entrypoint, 'runMessagesSession');
   assert.equal(graderSpawn.own_context, true);
 });

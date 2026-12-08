@@ -1,5 +1,5 @@
 /**
- * Contract tests for hive/lib/dreaming-replay.js
+ * Contract tests for hive/lib/dreaming-replay.cjs
  *
  * Story s16-b3-dreaming-replay-meta-optimize-fifth-source. TDD: written RED
  * before implementation.
@@ -25,7 +25,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const MODULE_PATH = path.join(ROOT, 'hive', 'lib', 'dreaming-replay.js');
+const MODULE_PATH = path.join(ROOT, 'hive', 'lib', 'dreaming-replay.cjs');
 const SKILL_PATH = path.join(ROOT, 'skills', 'hive', 'skills', 'meta-optimize', 'SKILL.md');
 const CONFIG_PATH = path.join(ROOT, 'hive', 'hive.config.yaml');
 const DREAMING_REF_PATH = path.join(ROOT, 'hive', 'references', 'dreaming-integration.md');

@@ -176,8 +176,8 @@ function validateSelected(filePath, directionNumbers, errors, warnings) {
 
 function parseSelectedYaml(raw) {
   if (yaml) {
-    const loader = typeof yaml.safeLoad === 'function' ? yaml.safeLoad : yaml.load;
-    return loader(raw);
+    // js-yaml 4 keeps safeLoad as a stub that throws; load is safe by default.
+    return yaml.load(raw);
   }
   return parseMinimalSelectedYaml(raw);
 }

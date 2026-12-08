@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Tests for hive/lib/sandcastle-log-redaction.js
+ * Tests for hive/lib/sandcastle-log-redaction.cjs
  *
  * Story: s1-redaction-wrapper (sandcastle-adoption-followon)
  * Run:   node tests/hive-lib/sandcastle-log-redaction.test.js
@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const MODULE_PATH = path.join(ROOT, 'hive', 'lib', 'sandcastle-log-redaction.js');
+const MODULE_PATH = path.join(ROOT, 'hive', 'lib', 'sandcastle-log-redaction.cjs');
 
 function loadModule() {
   delete require.cache[require.resolve(MODULE_PATH)];

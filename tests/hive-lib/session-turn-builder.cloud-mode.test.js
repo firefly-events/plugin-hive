@@ -13,9 +13,9 @@ const path = require('node:path');
 const Module = require('node:module');
 
 const REPO_ROOT = path.join(__dirname, '..', '..');
-const CLIENT_PATH = path.join(REPO_ROOT, 'hive', 'lib', 'session-client.js');
+const CLIENT_PATH = path.join(REPO_ROOT, 'hive', 'lib', 'session-client.cjs');
 const SDK_NAME = '@anthropic-ai/sdk';
-const TURN_BUILDER_PATH = path.join(REPO_ROOT, 'hive', 'lib', 'session-turn-builder.js');
+const TURN_BUILDER_PATH = path.join(REPO_ROOT, 'hive', 'lib', 'session-turn-builder.cjs');
 
 function loadClientWithBuilderSpy() {
   const originalResolve = Module._resolveFilename;
@@ -38,7 +38,7 @@ function loadClientWithBuilderSpy() {
 
   Module._resolveFilename = function (request, parent, ...rest) {
     if (request === SDK_NAME) return SDK_NAME;
-    if (request === './session-turn-builder' && parent && parent.filename === CLIENT_PATH) {
+    if (request === './session-turn-builder.cjs' && parent && parent.filename === CLIENT_PATH) {
       return TURN_BUILDER_PATH;
     }
     return originalResolve.call(this, request, parent, ...rest);
@@ -48,7 +48,7 @@ function loadClientWithBuilderSpy() {
     if (request === SDK_NAME) {
       return function FakeAnthropic() { return { beta: { sessions: {} } }; };
     }
-    if (request === './session-turn-builder' && parent && parent.filename === CLIENT_PATH) {
+    if (request === './session-turn-builder.cjs' && parent && parent.filename === CLIENT_PATH) {
       return turnBuilderStub;
     }
     if (request === TURN_BUILDER_PATH) return turnBuilderStub;

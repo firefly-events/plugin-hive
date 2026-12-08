@@ -1,5 +1,5 @@
 /**
- * Contract tests for hive/lib/messages-session.js
+ * Contract tests for hive/lib/messages-session.cjs
  *
  * Story s5-a2-messages-session-loop. TDD: written RED before implementation.
  * Run: node tests/hive-lib/messages-session.test.js
@@ -19,7 +19,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const MODULE_PATH = path.join(__dirname, '..', '..', 'hive', 'lib', 'messages-session.js');
+const MODULE_PATH = path.join(__dirname, '..', '..', 'hive', 'lib', 'messages-session.cjs');
 
 function loadModule() {
   delete require.cache[require.resolve(MODULE_PATH)];
@@ -131,7 +131,7 @@ test('case b — tool_use dispatched to handler, tool_result appended, loop cont
   const handlerCalls = [];
   const toolHandler = async (block) => {
     handlerCalls.push(block);
-    return 'hive/lib/messages-session.js:42:  match';
+    return 'hive/lib/messages-session.cjs:42:  match';
   };
 
   const result = await runMessagesSession({
@@ -156,7 +156,7 @@ test('case b — tool_use dispatched to handler, tool_result appended, loop cont
   const toolResultBlock = turn2.messages[2].content[0];
   assert.equal(toolResultBlock.type, 'tool_result');
   assert.equal(toolResultBlock.tool_use_id, 'toolu_01', 'tool_use_id matches');
-  assert.equal(toolResultBlock.content, 'hive/lib/messages-session.js:42:  match');
+  assert.equal(toolResultBlock.content, 'hive/lib/messages-session.cjs:42:  match');
 
   assert.equal(result.stopReason, 'end_turn');
 });

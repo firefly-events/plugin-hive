@@ -1,5 +1,5 @@
 /**
- * Contract tests for buildSystemPrompt() in hive/lib/session-prompt-builder.js
+ * Contract tests for buildSystemPrompt() in hive/lib/session-prompt-builder.cjs
  *
  * Story s6-a3-prior-knowledge-block. TDD: written RED before implementation.
  * Run: node tests/hive-lib/session-prompt-builder.prior-knowledge.test.js
@@ -23,7 +23,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const MODULE_PATH = path.join(__dirname, '..', '..', 'hive', 'lib', 'session-prompt-builder.js');
+const MODULE_PATH = path.join(__dirname, '..', '..', 'hive', 'lib', 'session-prompt-builder.cjs');
 
 function loadModule() {
   delete require.cache[require.resolve(MODULE_PATH)];

@@ -164,6 +164,13 @@ function parseIdentifier(trackerId) {
 test('live Multica execute mode smoke dispatches one story and writes an episode', {
   timeout: MAX_WALL_CLOCK_MS + 30_000,
 }, async (t) => {
+  // Live smoke: it creates a real issue and agent run in whatever Multica
+  // workspace the ambient config points at, so it only runs on request.
+  // Agent runtimes carry MULTICA_* credentials for unrelated workspaces.
+  if (process.env.HIVE_MULTICA_LIVE_SMOKE !== '1') {
+    t.skip('set HIVE_MULTICA_LIVE_SMOKE=1 to run against a bootstrapped Multica workspace');
+    return;
+  }
   const settings = await readMulticaSettings();
   const health = await probeHealthz(settings.serverUrl);
   if (!health.ok) {

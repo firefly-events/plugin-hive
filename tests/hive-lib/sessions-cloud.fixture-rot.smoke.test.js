@@ -13,7 +13,7 @@ const path = require('node:path');
 const Module = require('node:module');
 
 const REPO_ROOT = path.join(__dirname, '..', '..');
-const CLIENT_PATH = path.join(REPO_ROOT, 'hive', 'lib', 'session-client.js');
+const CLIENT_PATH = path.join(REPO_ROOT, 'hive', 'lib', 'session-client.cjs');
 const FIXTURE_DIR = path.join(REPO_ROOT, 'tests', 'fixtures', 'sessions-cloud');
 const RECORDING_PATH = path.join(FIXTURE_DIR, 'session-recording.ndjson');
 const SDK_NAME = '@anthropic-ai/sdk';

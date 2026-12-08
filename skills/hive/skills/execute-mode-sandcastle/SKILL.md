@@ -22,7 +22,7 @@ Before entering this mode:
 
 The mode **must bail before any auth, hook, or provider setup** if the installed version falls outside this range. Do not construct the provider, register hooks, or attempt authentication before preflight passes.
 
-Preflight is implemented in `hive/lib/sandcastle-provider.js` via `runVersionPreflight()`. Callers **must use the wrapper** — `createSandcastleProvider(options)` — and must NOT construct `SandboxProvider` inline. The wrapper enforces this preflight as its first operation (before logger wrapping, before provider construction).
+Preflight is implemented in `hive/lib/sandcastle-provider.cjs` via `runVersionPreflight()`. Callers **must use the wrapper** — `createSandcastleProvider(options)` — and must NOT construct `SandboxProvider` inline. The wrapper enforces this preflight as its first operation (before logger wrapping, before provider construction).
 
 If preflight throws, propagate the error to the caller immediately and abort the mode.
 
@@ -35,7 +35,7 @@ import { createSandcastleProvider } from 'hive/lib/sandcastle-provider-loader.mj
 const { sandboxProvider, createWorktree } = await createSandcastleProvider(options);
 ```
 
-CJS consumers that already have their own ESM-aware bootstrap may call the underlying `hive/lib/sandcastle-provider.js` factory directly and inject `_deps.{podmanFactory, dockerFactory, createWorktreeFn}` themselves. This is the same seam the unit tests use; it is **not** the recommended path.
+CJS consumers that already have their own ESM-aware bootstrap may call the underlying `hive/lib/sandcastle-provider.cjs` factory directly and inject `_deps.{podmanFactory, dockerFactory, createWorktreeFn}` themselves. This is the same seam the unit tests use; it is **not** the recommended path.
 
 **Default options (do not override without explicit need):**
 

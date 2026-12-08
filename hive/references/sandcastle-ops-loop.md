@@ -61,7 +61,7 @@ No custom dispatcher. No daemon. No branch-lease logic. GitHub Actions owns sche
 A consumer wiring this in their own repo needs all of:
 
 1. **Adapter wiring** — set `external_task_tracking.adapter: github` in `hive.config.yaml` (Epic C). This makes `/plan` step 19a publish stories to GH Issues with `hive:story` + `hive:ready` labels.
-2. **Sandcastle adoption** — install `@ai-hero/sandcastle` per [`sandcastle-adoption-guide.md`](sandcastle-adoption-guide.md) (Epic D). The worker runner at `hive/lib/sandcastle-worker-runner.js` lazily requires it.
+2. **Sandcastle adoption** — install `@ai-hero/sandcastle` per [`sandcastle-adoption-guide.md`](sandcastle-adoption-guide.md) (Epic D). The worker runner at `hive/lib/sandcastle-worker-runner.cjs` lazily requires it.
 3. **Copy the workflow** — copy `.github/workflows/hive-worker.yml` from plugin-hive into your repo. Plugin distribution does NOT auto-deploy GitHub workflows.
 4. **Configure secrets / permissions** — two secrets required at v1:
    - `GITHUB_TOKEN` (built-in) covers the workflow scopes (`issues: write`, `pull-requests: write`, `contents: write`).
@@ -95,8 +95,8 @@ A consumer wiring this in their own repo needs all of:
 | `hive/lib/external/github-issues-adapter.js` | S1 — story-YAML → GH Issue with labels |
 | `skills/plan/SKILL.md` step 19a | S1 — calls adapter when `adapter: github` |
 | `.sandcastle/prompts/worker-issue-pickup.md` | S2 — worker prompt body |
-| `hive/lib/sandcastle-worker-schema.js` | S2 — Zod result schema (`Output.object`) |
-| `hive/lib/sandcastle-worker-runner.js` | S2 — thin `sandcastle.run()` wrapper, CLI entry |
+| `hive/lib/sandcastle-worker-schema.cjs` | S2 — Zod result schema (`Output.object`) |
+| `hive/lib/sandcastle-worker-runner.cjs` | S2 — thin `sandcastle.run()` wrapper, CLI entry |
 | `.github/workflows/hive-worker.yml` | S3 — cron + dispatch trigger |
 | `hive/lib/budget-gate.js` | S3 — pre-flight USD-spend gate |
 | `tests/budget-gate.test.js` | S3 — gate unit tests |

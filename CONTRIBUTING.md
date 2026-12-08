@@ -145,6 +145,22 @@ See `hive/references/team-config-schema.md` for the full field reference.
 
 ---
 
+## Running the Tests
+
+Install the root dependencies first (`npm ci`). Three suites cover the repo:
+
+| Suite | Command | Runs |
+|-------|---------|------|
+| Node (`node:test`) | `npm test` (root) | Every file a bare `node --test` picks up, except the vitest-owned files below. Defaults to `--test-concurrency=4`; set `HIVE_TEST_CONCURRENCY` or pass `--test-concurrency=N` to change it. `python3 scripts/run_node_tests.py --list` prints the file set. |
+| vitest | `cd hive/lib && npm test` | The files listed in that script's `vitest run` step. They import from `vitest` and fail under `node --test`, so the root runner skips exactly that list. Register new vitest files there. |
+| Python | `python3 -m pytest` | The Python suites. |
+
+A bare `node --test` from the repo root also tries to run the vitest files and reports them as failures; use `npm test` instead.
+
+`tests/smoke/multica-execute-mode.test.mjs` creates a real Multica issue, so it is skipped unless `HIVE_MULTICA_LIVE_SMOKE=1`.
+
+---
+
 ## Branch Conventions
 
 ```

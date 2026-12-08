@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Tests for hook wiring in hive/lib/sandcastle-provider.js
+ * Tests for hook wiring in hive/lib/sandcastle-provider.cjs
  *
  * Story: s2-hooks-minimal (sandcastle-adoption-followon)
  * Run:   node tests/hive-lib/sandcastle-provider-hooks.test.js
@@ -29,7 +29,7 @@ const os = require('node:os');
 const fs = require('node:fs');
 const { execSync } = require('node:child_process');
 
-const MODULE_PATH = path.join(__dirname, '..', '..', 'hive', 'lib', 'sandcastle-provider.js');
+const MODULE_PATH = path.join(__dirname, '..', '..', 'hive', 'lib', 'sandcastle-provider.cjs');
 
 // ---------------------------------------------------------------------------
 // Helpers
