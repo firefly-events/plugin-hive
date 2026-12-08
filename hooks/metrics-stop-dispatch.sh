@@ -18,6 +18,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HIVE_ROOT="${HIVE_ROOT:-${CLAUDE_PROJECT_DIR:-$PLUGIN_ROOT}}"
 . "$PLUGIN_ROOT/hooks/common.sh"
+
+# PANT-1651: no-op outside Hive projects (no .pHive/ in $HOME or unrelated
+# repos). Resolve relative state paths from the project dir, not whatever
+# directory the hook process happens to start in.
+_hive_hook_guard
+cd "$(_hive_project_dir)" 2>/dev/null || exit 0
 REPO_ROOT="$HIVE_ROOT"
 CONFIG="${CONFIG:-$REPO_ROOT/hive.config.yaml}"
 

@@ -3,7 +3,8 @@
 
 set -u
 
-STATE_DIR="${HOME}/.claude/hive"
+# PANT-1651: user-level Hive state lives in HIVE_HOME (default ~/.claude/hive).
+STATE_DIR="${HIVE_HOME:-${HOME}/.claude/hive}"
 LOCK_FILE="${STATE_DIR}/chromadb.lock"
 PID_FILE="${STATE_DIR}/chromadb.pid"
 PORT_FILE="${STATE_DIR}/chromadb.port"
