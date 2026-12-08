@@ -58,7 +58,7 @@ function writeAgentFixture(dir, agentsYaml, instruction = 'developer instruction
   return configPath;
 }
 
-function agentYaml(names) {
+function agentYaml(names, extraFields = '') {
   return `schema_version: 1
 agents:
 ${names
@@ -67,7 +67,7 @@ ${names
     provider: claude
     model: claude-sonnet-4-6
     persona_ref: __PERSONA__
-`,
+${extraFields}`,
   )
   .join('')}`;
 }
@@ -83,7 +83,9 @@ function desiredExisting(name, overrides = {}) {
     max_concurrent_tasks: 1,
     custom_env: {},
     custom_args: [],
-    mcp_config: {},
+    // Matches the parseAgentsConfig default; the js-yaml load path sends only
+    // the fields agents.yaml declares, so either loader sees no drift here.
+    mcp_config: null,
     skills: [],
     ...overrides,
   };
@@ -195,10 +197,12 @@ test('AC4 full idempotency: reconcileAgents skips matching agents with zero POST
       workspaceId: 'workspace-1',
       agentsConfigPath,
       repoRoot: dir,
+      // persona_ref resolves against the plugin root (#2); the fixture persona lives in dir.
+      pluginRoot: dir,
       consent: true,
     });
 
-    assert.deepEqual(result, { created: [], patched: [], skipped: ['developer'] });
+    assert.deepEqual(result, { created: [], patched: [], skipped: ['developer'], removed: [], skillsUpdated: [] });
     assert.equal(counts.post, 0);
     assert.equal(counts.put, 0);
   } finally {
@@ -236,10 +240,12 @@ test('AC5 partial agents: reconcileAgents creates missing and does not PUT exist
       workspaceId: 'workspace-1',
       agentsConfigPath,
       repoRoot: dir,
+      // persona_ref resolves against the plugin root (#2); the fixture persona lives in dir.
+      pluginRoot: dir,
       consent: true,
     });
 
-    assert.deepEqual(result, { created: ['tester'], patched: [], skipped: ['developer'] });
+    assert.deepEqual(result, { created: ['tester'], patched: [], skipped: ['developer'], removed: [], skillsUpdated: [] });
     assert.equal(createdBodies.length, 1);
     assert.equal(createdBodies[0].name, 'tester');
     assert.equal(createdBodies[0].runtime_id, 'runtime-claude');
@@ -251,7 +257,9 @@ test('AC5 partial agents: reconcileAgents creates missing and does not PUT exist
 
 test('AC6 agent drift patch: reconcileAgents PUTs corrected custom_env', async () => {
   const dir = tmpDir();
-  const agentsConfigPath = writeAgentFixture(dir, agentYaml(['developer']));
+  // Declare custom_env so both loaders (js-yaml, which applies no defaults,
+  // and parseAgentsConfig) put it in the desired payload.
+  const agentsConfigPath = writeAgentFixture(dir, agentYaml(['developer'], '    custom_env: {}\n'));
   const putBodies = [];
   const { serverUrl, close } = await startMockServer((req, res, body) => {
     if (req.url === '/api/runtimes?workspace_id=workspace-1' && req.method === 'GET') {
@@ -277,10 +285,12 @@ test('AC6 agent drift patch: reconcileAgents PUTs corrected custom_env', async (
       workspaceId: 'workspace-1',
       agentsConfigPath,
       repoRoot: dir,
+      // persona_ref resolves against the plugin root (#2); the fixture persona lives in dir.
+      pluginRoot: dir,
       consent: true,
     });
 
-    assert.deepEqual(result, { created: [], patched: ['developer'], skipped: [] });
+    assert.deepEqual(result, { created: [], patched: ['developer'], skipped: [], removed: [], skillsUpdated: [] });
     assert.equal(putBodies.length, 1);
     assert.deepEqual(putBodies[0].custom_env, {});
     assert.equal(putBodies[0].instructions, 'developer instructions\n');
