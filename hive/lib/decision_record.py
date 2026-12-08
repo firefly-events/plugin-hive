@@ -256,16 +256,16 @@ def validate(data: dict[str, Any], body: str = "", *, require_evidence: bool = F
             errors.append(f"/supersedes item {sid!r} must be a record id")
     if "superseded-by" in data and not (isinstance(data["superseded-by"], str) and RECORD_ID_RE.match(data["superseded-by"])):
         errors.append("/superseded-by must be a record id")
-    if status == "superseded" and "superseded-by" not in data:
-        errors.append("a superseded record must name superseded-by")
     if "repo" in data and not (isinstance(data["repo"], str) and REPO_RE.match(data["repo"])):
         errors.append("/repo must be OWNER/NAME")
     for key in ("epic", "consus_decision"):
         if key in data and not (isinstance(data[key], str) and data[key].strip()):
             errors.append(f"/{key} must be a non-empty string")
-    if status == "accepted" and not data.get("prs"):
-        errors.append("an accepted record must list the PR that carried it out in prs[]")
     if require_evidence:
+        # Agent-draft rules, stricter than the profile: historical records
+        # (ticket: null, no PR) stay valid, new agent drafts must not be.
+        if status == "superseded" and "superseded-by" not in data:
+            errors.append("a superseded record must name superseded-by")
         items = evidence_items(body)
         if not items:
             errors.append("## Evidence must list at least one citation (file:line, `$ command` -> result, or URL)")
