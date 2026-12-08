@@ -199,6 +199,11 @@ steps:
   - id: reconcile-backend
     agent: reconciler
     node_type: reconcile
+    # Same predicate as backend-implement. A single-upstream node always runs
+    # (trigger_rule only gates multi-upstream joins), so without this the
+    # barrier would complete for a skipped domain and the empty-domain SKIP
+    # cascade through test/review would never fire.
+    when: "$preflight.output.needs_backend == true"
     step_file: hive/workflows/step-files/execute/reconcile.md
     task: >
       Materialise the backend-implement agent's commit before tests run.
@@ -237,6 +242,11 @@ steps:
   - id: reconcile-frontend
     agent: reconciler
     node_type: reconcile
+    # Same predicate as frontend-implement. A single-upstream node always runs
+    # (trigger_rule only gates multi-upstream joins), so without this the
+    # barrier would complete for a skipped domain and the empty-domain SKIP
+    # cascade through test/review would never fire.
+    when: "$preflight.output.needs_frontend == true"
     step_file: hive/workflows/step-files/execute/reconcile.md
     task: >
       Materialise the frontend-implement agent's commit before tests run.
@@ -321,6 +331,11 @@ steps:
   - id: reconcile-test
     agent: reconciler
     node_type: reconcile
+    # Empty-domain stories (no backend, no frontend) skip test via its
+    # trigger_rule join; a single-upstream node would still run after a
+    # skipped upstream, so this node carries the domain predicate explicitly
+    # to keep the SKIP cascade intact.
+    when: "$preflight.output.needs_backend == true || $preflight.output.needs_frontend == true"
     step_file: hive/workflows/step-files/execute/reconcile.md
     task: >
       Materialise the test agent's commit so the gate validates committed test files.
@@ -361,6 +376,11 @@ steps:
   - id: gate-code
     agent: validator
     node_type: gate
+    # Empty-domain stories (no backend, no frontend) skip test via its
+    # trigger_rule join; a single-upstream node would still run after a
+    # skipped upstream, so this node carries the domain predicate explicitly
+    # to keep the SKIP cascade intact.
+    when: "$preflight.output.needs_backend == true || $preflight.output.needs_frontend == true"
     step_file: hive/workflows/step-files/execute/gate-code.md
     gate: "test_artifacts must not be empty"
     retry:
@@ -606,6 +626,11 @@ steps:
   # converge-loop follow-on, t-005/t-006.)
   - id: gate-review
     node_type: gate
+    # Empty-domain stories skip review via its trigger_rule join. Without the
+    # domain predicate this single-upstream gate would still run and fail
+    # closed on the missing verdict; skipping it lets integrate's join skip
+    # too, so nothing ships unreviewed either way.
+    when: "$preflight.output.needs_backend == true || $preflight.output.needs_frontend == true"
     # needs_revision BLOCKS integrate; passed and needs_optimization both proceed
     # (optimize is a refinement path, not a blocker).
     gate: "review_verdict must not equal needs_revision"

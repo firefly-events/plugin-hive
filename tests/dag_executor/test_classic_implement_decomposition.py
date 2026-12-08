@@ -81,8 +81,15 @@ def test_downstream_test_joins_on_both_implement_nodes():
 
     graph = load_workflow(CLASSIC)
     test_deps = graph.nodes["test"].depends_on
-    assert "backend-implement" in test_deps
-    assert "frontend-implement" in test_deps
+    # efcl-s2 (9f2cba4e) put a per-domain reconcile barrier between each
+    # implement node and `test`; the join is now on those barriers, each of
+    # which carries its implement node's domain predicate.
+    assert "reconcile-backend" in test_deps
+    assert "reconcile-frontend" in test_deps
+    assert graph.nodes["reconcile-backend"].depends_on == ["backend-implement"]
+    assert graph.nodes["reconcile-frontend"].depends_on == ["frontend-implement"]
+    assert graph.nodes["reconcile-backend"].when == graph.nodes["backend-implement"].when
+    assert graph.nodes["reconcile-frontend"].when == graph.nodes["frontend-implement"].when
 
 
 def test_step_files_split_per_domain():
@@ -301,6 +308,10 @@ def test_order_8_per_order_parity_completed_set_matches_active_steps():
     graph = load_workflow(CLASSIC)
     for step_id in completed:
         node = graph.nodes[step_id]
+        if node.node_type == NodeType.RECONCILE and materialised[step_id].outputs == {}:
+            # ReconcileHandler no-ops without a sha and materialises no
+            # outputs by contract (executor/tests/test_handlers_reconcile.py).
+            continue
         declared = sorted(o.name for o in node.outputs)
         actual = sorted(materialised[step_id].outputs.keys())
         assert actual == declared, (
