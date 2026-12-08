@@ -534,6 +534,8 @@ Agents accumulate knowledge across sessions. The memory system uses a four-layer
 
 ### Layers
 
+`~/.claude/hive` below is the default `HIVE_HOME`; see [Where Hive Writes](#where-hive-writes-hooks-and-user-level-state).
+
 | Layer | Location | Status |
 |-------|----------|--------|
 | **L0: Raw memories** | `~/.claude/hive/memories/{agent}/` | Baseline fallback |
@@ -621,6 +623,22 @@ All settings live in `hive/hive.config.yaml`.
 | Example codebases | User's own projects for agents to learn from |
 | Execution defaults | `parallel_teams`, methodology, `terminal_mux`, `idle_timeout_seconds` |
 
+### Where Hive Writes (hooks and user-level state)
+
+The plugin registers its hooks globally, so they fire in every Claude Code session.
+They **do nothing** unless the session's project (`CLAUDE_PROJECT_DIR`, else the working
+directory) has a `hive.config.yaml` at its root or in `.pHive/`, or `CONFIG_FILE` names an
+existing config. A session started in `$HOME` or a non-Hive repo leaves no files behind.
+
+| Variable | Default | Effect |
+|----------|---------|--------|
+| `HIVE_HOME` | `~/.claude/hive` | User-level state: agent memories, memory wiki, `kg.sqlite`, ChromaDB pid/port/log, projects registry. Point it at a shared volume (e.g. `/pantheon`) to keep Hive out of the home directory. |
+| `HIVE_KG_SQLITE_PATH` | `$HIVE_HOME/kg.sqlite` | Overrides the KG database file alone. |
+| `HIVE_CHROMADB` | on | `off`/`0`/`false`/`no` disables the SessionStart ChromaDB sidecar. It is also skipped when no `chroma` binary is installed. |
+| `HIVE_SQLITE_DRIVER` | auto | `better-sqlite3` or `node`. Auto uses better-sqlite3 and falls back to Node's built-in `node:sqlite` when the native addon can't load (e.g. Node ABI mismatch). |
+
+Project-level state stays in `paths.state_dir` (default `.pHive`) of the project.
+
 ### Task Tracking Modes
 
 **Local mode** (`adapter: null`, default):
@@ -700,7 +718,7 @@ See `references/error-handling.md` for the full per-phase failure playbook.
 | DAG spawn state | `.pHive/dag-spawn-state/{run-id}/{step-id}/tracker.json` | Multica issue ID per node (idempotency) |
 | Cycle state | `.pHive/cycle-state/{epic-id}.yaml` | Accumulated decisions across phases |
 | Staged insights | `.pHive/insights/{epic-id}/{story-id}/` | Insights pending session-end evaluation |
-| Agent memories | `~/.claude/hive/memories/{agent}/` | System-level, cross-project |
+| Agent memories | `$HIVE_HOME/memories/{agent}/` (default `~/.claude/hive`) | System-level, cross-project |
 | Team memories | `.pHive/team-memories/{team}/` | Project-level team knowledge |
 | Team configs | `.pHive/teams/{team-name}.yaml` | Loadable team compositions |
 | Test baselines | `.pHive/test-baseline/{project}/` | Project test knowledge |
