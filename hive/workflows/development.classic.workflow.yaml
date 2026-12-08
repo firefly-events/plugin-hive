@@ -225,9 +225,6 @@ steps:
         step_id: backend-implement
         output_name: work_dir
         optional: true
-    outputs:
-      - name: reconcile_status
-        type: string
     # NON-optional barrier: ReconcileHandler no-ops cleanly when sha is absent
     # (local binding); with a real sha a materialisation failure MUST fail loud
     # so downstream test/review never read a stale tree.
@@ -263,9 +260,6 @@ steps:
         step_id: frontend-implement
         output_name: work_dir
         optional: true
-    outputs:
-      - name: reconcile_status
-        type: string
     # NON-optional barrier: ReconcileHandler no-ops cleanly when sha is absent
     # (local binding); with a real sha a materialisation failure MUST fail loud
     # so downstream test/review never read a stale tree.
@@ -347,9 +341,6 @@ steps:
         step_id: test
         output_name: work_dir
         optional: true
-    outputs:
-      - name: reconcile_status
-        type: string
     # NON-optional barrier: ReconcileHandler no-ops cleanly when sha is absent
     # (local binding); with a real sha a materialisation failure MUST fail loud
     # so downstream test/review never read a stale tree.
