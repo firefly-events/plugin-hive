@@ -3,7 +3,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-const DEFAULT_REGISTRY_PATH = path.join(os.homedir(), '.claude', 'hive', 'projects.yaml');
+// PANT-1651: $HIVE_HOME relocates the user-level Hive dir (hive/lib/hive-home.js).
+const DEFAULT_REGISTRY_PATH = path.join(((process.env.HIVE_HOME || '').trim() || path.join(os.homedir(), '.claude', 'hive')), 'projects.yaml');
 const REGISTRY_PATH = process.env.HIVE_PROJECTS_REGISTRY || DEFAULT_REGISTRY_PATH;
 
 function usage() {

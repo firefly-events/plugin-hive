@@ -1,9 +1,9 @@
 """Hard-exclusion matcher for artifact lifecycle.
 
 Forever-retained roots (never evict/retire/report-for-removal):
-  - ~/.claude/hive/memories/**
+  - $HIVE_HOME/memories/**  (HIVE_HOME defaults to ~/.claude/hive)
   - .pHive/team-memories/**
-  - ~/.claude/hive/kg.sqlite  (or $HIVE_KG_SQLITE_PATH)
+  - $HIVE_HOME/kg.sqlite  (or $HIVE_KG_SQLITE_PATH)
   - ChromaDB collection / index data directories
 
 Evictable Chroma sidecars: chromadb.pid, chromadb.port, chromadb.lock,
@@ -41,19 +41,27 @@ def _home() -> Path:
     return Path.home()
 
 
+def _hive_home() -> Path:
+    """$HIVE_HOME, else ~/.claude/hive (see hive/lib/hive_home.py)."""
+    value = os.environ.get("HIVE_HOME", "").strip()
+    if value:
+        return Path(value).expanduser()
+    return _home() / ".claude" / "hive"
+
+
 def _hard_exclude_roots() -> list[Path]:
     """Return resolved forever-retention root paths (expanded, absolute)."""
     roots: list[Path] = []
 
-    # ~/.claude/hive/memories/**  → root is ~/.claude/hive/memories
-    roots.append((_home() / ".claude" / "hive" / "memories").resolve())
+    # $HIVE_HOME/memories/**  → root is $HIVE_HOME/memories
+    roots.append((_hive_home() / "memories").resolve())
 
-    # ~/.claude/hive/kg.sqlite  (or $HIVE_KG_SQLITE_PATH)
+    # $HIVE_HOME/kg.sqlite  (or $HIVE_KG_SQLITE_PATH)
     kg_env = os.environ.get("HIVE_KG_SQLITE_PATH", "")
     if kg_env:
         roots.append(Path(kg_env).expanduser().resolve())
     else:
-        roots.append((_home() / ".claude" / "hive" / "kg.sqlite").resolve())
+        roots.append((_hive_home() / "kg.sqlite").resolve())
 
     return roots
 

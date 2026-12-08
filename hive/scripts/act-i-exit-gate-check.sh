@@ -18,8 +18,10 @@
 
 set -u
 
-KG_DB="${HIVE_KG_SQLITE_PATH:-$HOME/.claude/hive/kg.sqlite}"
-STAMP_PATH="${ACT_I_GATE_STAMP_PATH:-$HOME/.claude/hive/act-i-exit-gate-passed}"
+# PANT-1651: user-level Hive state lives in HIVE_HOME (default ~/.claude/hive).
+HIVE_HOME_DIR="${HIVE_HOME:-$HOME/.claude/hive}"
+KG_DB="${HIVE_KG_SQLITE_PATH:-$HIVE_HOME_DIR/kg.sqlite}"
+STAMP_PATH="${ACT_I_GATE_STAMP_PATH:-$HIVE_HOME_DIR/act-i-exit-gate-passed}"
 
 if [ ! -f "$KG_DB" ]; then
   echo "[kg-signal-revival] act-i-exit-gate: count=0 (kg.sqlite absent at $KG_DB)"

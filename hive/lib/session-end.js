@@ -19,17 +19,17 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import { createRequire } from 'node:module';
+import { hiveHome, kgSqlitePath } from './hive-home.js';
 import { index as chromadbIndex, isAvailable as chromadbAvailable } from './chromadb-wrapper.js';
 
 // better-sqlite3 is a CJS native addon — load it through createRequire.
 const requireCjs = createRequire(import.meta.url);
 
-const HOME = os.homedir();
 // HIVE_KG_SQLITE_PATH override mirrors hive/lib/kg_emit.py — tests and
 // sandboxed runs point both runtimes at the same fixture DB.
-const KG_SQLITE_PATH = process.env.HIVE_KG_SQLITE_PATH
-  || path.join(HOME, '.claude', 'hive', 'kg.sqlite');
-const MEMORIES_BASE = path.join(HOME, '.claude', 'hive', 'memories');
+// PANT-1651: HIVE_HOME relocates the user-level Hive dir (hive-home.js).
+const KG_SQLITE_PATH = kgSqlitePath();
+const MEMORIES_BASE = path.join(hiveHome(), 'memories');
 const LATENCY_THRESHOLD_MS = 30000; // 30 seconds
 
 /**
@@ -308,7 +308,7 @@ async function kgSupersede(subject, predicate, priorObject, newObject, sourceEpi
 async function runCompile(memoriesBase) {
   // The compile() operation is performed by the agent following the MemoryStore
   // interface contract. This stub signals completion for orchestration purposes.
-  // Real compilation reads memoriesBase and writes to ~/.claude/hive/memory-wiki/.
+  // Real compilation reads memoriesBase and writes to $HIVE_HOME/memory-wiki/.
   // TODO: integrate with MemoryStore compile() implementation when available
   // (see hive/references/memory-store-interface.md → compile() method)
   console.log(`[session-end] compile() triggered for ${memoriesBase}`);

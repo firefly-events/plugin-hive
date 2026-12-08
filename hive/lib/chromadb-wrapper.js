@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { hiveHome } from './hive-home.js';
 
 const DEFAULT_HOST = 'localhost';
 const DEFAULT_PORT = 8000;  // ChromaDB default HTTP port
@@ -27,7 +28,7 @@ const DECISIONS_COLLECTION = 'decisions';
 
 function readDynamicPort() {
   try {
-    const portFile = path.join(os.homedir(), '.claude', 'hive', 'chromadb.port');
+    const portFile = path.join(hiveHome(), 'chromadb.port');
     const port = Number.parseInt(fs.readFileSync(portFile, 'utf8').trim(), 10);
     return Number.isInteger(port) ? port : DEFAULT_PORT;
   } catch {

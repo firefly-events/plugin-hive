@@ -21,7 +21,11 @@ const os = require('os');
 const { execSync } = require('child_process');
 
 const MAX_CHARS = 4000;
-const KG_SQLITE_PATH = path.join(os.homedir(), '.claude', 'hive', 'kg.sqlite');
+// PANT-1651: same resolution as hive/lib/hive-home.js (kgSqlitePath); inlined
+// because this file is CommonJS: HIVE_KG_SQLITE_PATH > $HIVE_HOME/kg.sqlite >
+// ~/.claude/hive/kg.sqlite.
+const KG_SQLITE_PATH = (process.env.HIVE_KG_SQLITE_PATH || '').trim()
+  || path.join((process.env.HIVE_HOME || '').trim() || path.join(os.homedir(), '.claude', 'hive'), 'kg.sqlite');
 const ENTITY_ALLOWLIST = /^[a-zA-Z0-9\-_]+$/;
 const SYSTEM_PROMPT_BUDGET_DEFAULT = 4000; // matches tokens.system_prompt_budget per spec §3 (chars proxy for now)
 const REFERENCE_TRUNCATE_CHARS = 200;

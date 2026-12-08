@@ -117,7 +117,7 @@ def insight_staged(path: Path) -> bool:
 def chroma_sidecar_active(path: Path) -> bool:
     """True if the ChromaDB sidecar belongs to a live process.
 
-    Checks whether the PID recorded in `~/.claude/hive/chromadb.pid` (or a
+    Checks whether the PID recorded in `$HIVE_HOME/chromadb.pid` (or a
     sibling `chromadb.pid` when `path` is one of the sidecar files) maps to
     a running process. If any pid file indicates a live Chroma process, all
     sidecar files at that installation are considered active.

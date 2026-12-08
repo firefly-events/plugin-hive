@@ -2,7 +2,7 @@
 /**
  * ONE-TIME UTILITY: Import cycle-state decisions into kg.sqlite
  *
- * Seeds ~/.claude/hive/kg.sqlite with decision triples derived from
+ * Seeds $HIVE_HOME/kg.sqlite (default ~/.claude/hive/kg.sqlite) with decision triples derived from
  * existing cycle-state YAML files in .pHive/cycle-state/*.yaml.
  *
  * Safe to run multiple times — idempotent via INSERT OR IGNORE.
@@ -54,7 +54,10 @@ try {
   };
 }
 
-const DB_PATH = path.join(os.homedir(), '.claude', 'hive', 'kg.sqlite');
+// PANT-1651: HIVE_KG_SQLITE_PATH > $HIVE_HOME/kg.sqlite > ~/.claude/hive/kg.sqlite
+// (same order as hive/lib/hive-home.js; inlined because this script is CJS).
+const DB_PATH = (process.env.HIVE_KG_SQLITE_PATH || '').trim()
+  || path.join(((process.env.HIVE_HOME || '').trim() || path.join(os.homedir(), '.claude', 'hive')), 'kg.sqlite');
 
 // argv parser — minimal, in-pattern with the existing --dry-run flag.
 function argvFlag(name) {

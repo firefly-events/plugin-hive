@@ -10,11 +10,12 @@ from pathlib import Path
 from typing import Any
 
 from hive.lib.config import read_emit_lifecycle_at
+from hive.lib.hive_home import hive_home
 
 
 KG_WRITES_TOTAL_COUNTER = "kg_writes_total"
 EMIT_LIFECYCLE_AT = read_emit_lifecycle_at()
-DEFAULT_KG_SQLITE_PATH = Path.home() / ".claude" / "hive" / "kg.sqlite"
+DEFAULT_KG_SQLITE_PATH = hive_home() / "kg.sqlite"
 
 _kg_write_counter: dict[str, int] = defaultdict(int)
 _metric_registry: Any | None = None

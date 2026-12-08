@@ -9,7 +9,7 @@ the predicates table before FK enforcement rejects their emits.
 Usage:
     python3 -m hive.lib.kg_bootstrap [db_path]
 
-db_path falls back to $HIVE_KG_SQLITE_PATH, then ~/.claude/hive/kg.sqlite.
+db_path falls back to $HIVE_KG_SQLITE_PATH, then $HIVE_HOME/kg.sqlite (default ~/.claude/hive).
 """
 
 from __future__ import annotations
@@ -18,8 +18,9 @@ import os
 import sqlite3
 import sys
 from pathlib import Path
+from hive.lib.hive_home import hive_home
 
-DEFAULT_KG_SQLITE_PATH = Path.home() / ".claude" / "hive" / "kg.sqlite"
+DEFAULT_KG_SQLITE_PATH = hive_home() / "kg.sqlite"
 
 # Controlled predicate vocabulary — keep in sync with
 # hive/references/knowledge-graph-schema.md#controlled-predicate-vocabulary.
