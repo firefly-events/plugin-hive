@@ -669,6 +669,8 @@ If `.pHive/CONTEXT.md` is absent, grill still runs but with reduced fidelity (si
 
     Stories that fail the gate are flagged in the step 18 confirmation output alongside `agent-ready-checklist` failures; the user can approve with known gaps or ask to fix them before proceeding.
 
+14a2. **Decision-record significance flag.** Invoke the **decision-record** skill (atomic; `skills/decision-record/SKILL.md`) in `flag` mode for each story: `python3 hive/lib/decision_record.py flag --story <story.yaml>`. It applies the significance checklist: contract change, new dependency or god, security boundary, irreversible migration. When it returns `significant: true`, add the `decision_record:` block (`required: true`, the helper's `reasons` verbatim, `path: null`, `status: pending`) to the story YAML. Write nothing for an unflagged story. The gate is strict on purpose, to prevent record bloat. Flagged stories are listed in the step 18 confirmation output, where the user can override a false positive (`required: false` + `override_reason:`).
+
 14b. **Capture release intent.** Ask the user exactly:
 
     > Does this epic bump the version? major | minor | patch | none
@@ -828,6 +830,13 @@ If `.pHive/CONTEXT.md` is absent, grill still runs but with reduced fidelity (si
     After the loop, write `tracker_id` and `tracker_url` back into each
     story YAML when populated so downstream skills (execute, review) can
     correlate runs to tracker records.
+
+    **Decision-record draft.** For every story with `decision_record.required: true`
+    whose ticket key is now known (`tracker_id`, or the story's own `ticket:`),
+    invoke **decision-record** in `draft` mode. It builds a `proposed` MADR from
+    the Phase A2 grill debate, citing evidence for every claim (spec format in
+    `skills/decision-record/SKILL.md`), and writes `decision_record.path` back into
+    the story. Stories without a key defer drafting to `/execute`.
 
 19a. **Sandcastle-ops label pass (opt-in, additive).** Only runs when
     `task_tracking.adapter === "github"`. For any other value (null, "linear",
@@ -1093,6 +1102,13 @@ design_decisions:
   - decision: What was decided
     rationale: Why
 
+decision_record:          # only when step 14a2 flags the story; omit otherwise
+  required: true
+  reasons:
+    - {reason: contract-change, evidence: "files_to_modify: contracts/x.ts"}
+  path: null              # docs/decisions/<TICKET>-<slug>.md once drafted
+  status: pending         # pending -> proposed (draft) -> accepted (/ship)
+
 cross_cutting:
   - concern: caching
     action: "Cache event list, 5min TTL, invalidate on mutation"
@@ -1207,6 +1223,7 @@ additional error handling.
 ## Key References
 
 - `hive/references/agent-ready-checklist.md` — 9-point story validation
+- `skills/decision-record/SKILL.md` — step 14a2 significance flag and the post-publish MADR draft
 - `hive/references/cross-cutting-concerns.md` — per-project concern evaluation
 - `hive/references/wireframe-protocol.md` — UI wireframe approval touchpoints
 - `hive/references/agent-teams-guide.md` — TeamCreate mechanics and coordination patterns

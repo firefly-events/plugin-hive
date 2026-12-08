@@ -105,6 +105,7 @@ Each story produces a committed, reviewed state. The orchestrator handles coordi
 - `/hive:context-snapshot` — JSON snapshot of epics, stories, triage, metrics
 - `/hive:metrics-check` — post-merge metric verdicts
 - `/hive:why` — query decision provenance from the knowledge graph
+- `/hive:decision-record` — MADR 4 decision records: plan flags, grill drafts, execute commits, ship accepts
 - `/hive:register-project` — register a project for cross-project KG bootstrap
 - `/hive:find-skills` — mine recurring patterns for new skills
 - `/hive:write-skill` — scaffold a new skill from a brief

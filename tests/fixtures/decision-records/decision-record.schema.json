@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pantheon MADR front matter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "status", "date", "ticket", "prs", "supersedes", "repo"],
+  "properties": {
+    "id": { "$ref": "#/definitions/recordId" },
+    "status": { "enum": ["proposed", "accepted", "rejected", "deprecated", "superseded"] },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "ticket": {
+      "description": "Originating ticket key, or null for a historically unticketed decision.",
+      "anyOf": [{ "$ref": "#/definitions/ticketKey" }, { "type": "null" }]
+    },
+    "epic": { "$ref": "#/definitions/nonempty" },
+    "prs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^https://[^/\\s]+/[^/\\s]+/[^/\\s]+/pull/[1-9][0-9]*$" }
+    },
+    "supersedes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/recordId" }
+    },
+    "superseded-by": { "$ref": "#/definitions/recordId" },
+    "consus_decision": { "$ref": "#/definitions/nonempty" },
+    "repo": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+    "decision-makers": { "$ref": "#/definitions/people" },
+    "consulted": { "$ref": "#/definitions/people" },
+    "informed": { "$ref": "#/definitions/people" }
+  },
+  "if": { "properties": { "ticket": { "type": "null" } } },
+  "then": { "properties": { "id": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-" } } },
+  "else": { "properties": { "id": { "$ref": "#/definitions/ticketKey" } } },
+  "definitions": {
+    "ticketKey": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*-[1-9][0-9]*$" },
+    "recordId": {
+      "type": "string",
+      "pattern": "^([A-Z][A-Z0-9]*-[1-9][0-9]*|[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*)$"
+    },
+    "nonempty": { "type": "string", "pattern": "\\S" },
+    "people": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/nonempty" }
+    }
+  }
+}
