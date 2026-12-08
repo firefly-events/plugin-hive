@@ -7,6 +7,7 @@ idempotency across re-runs.
 from __future__ import annotations
 
 import os
+import shutil
 import sqlite3
 import subprocess
 from pathlib import Path
@@ -14,6 +15,13 @@ from pathlib import Path
 import pytest
 
 SCRIPT = (Path(__file__).resolve().parents[3] / "scripts" / "act-i-exit-gate-check.sh")
+
+
+# The gate script shells out to the sqlite3 CLI; without it every count reads 0.
+requires_sqlite3_cli = pytest.mark.skipif(
+    shutil.which("sqlite3") is None,
+    reason="sqlite3 CLI not installed; act-i-exit-gate-check.sh needs it to count triples",
+)
 
 
 def _make_kg(path: Path, *triples: tuple[str, str, str]) -> None:
@@ -75,6 +83,7 @@ def test_zero_triples_emits_count_zero_no_passed(tmp_path):
     assert "PASSED" not in result.stdout
 
 
+@requires_sqlite3_cli
 def test_non_zero_emits_passed_once_and_writes_stamp(tmp_path):
     db = tmp_path / "kg.sqlite"
     _make_kg(db, ("story-a", "phase_failed", "kaboom"))
@@ -89,6 +98,7 @@ def test_non_zero_emits_passed_once_and_writes_stamp(tmp_path):
     assert stamp.exists()
 
 
+@requires_sqlite3_cli
 def test_passed_is_idempotent_after_first_fire(tmp_path):
     db = tmp_path / "kg.sqlite"
     _make_kg(db, ("a", "phase_failed", "x"), ("b", "superseded", "y"))
@@ -104,6 +114,7 @@ def test_passed_is_idempotent_after_first_fire(tmp_path):
     assert "PASSED" not in second.stdout  # latched — no re-emission
 
 
+@requires_sqlite3_cli
 def test_predicate_filter_only_counts_priority_three(tmp_path):
     db = tmp_path / "kg.sqlite"
     _make_kg(
