@@ -30,6 +30,7 @@ function runHook(payload, envOverrides = {}) {
   // Keep tests hermetic: caller-supplied overrides only, no ambient leakage.
   if (!('HIVE_STATE_DIR' in envOverrides)) delete env.HIVE_STATE_DIR;
   if (!('CONFIG_FILE' in envOverrides)) delete env.CONFIG_FILE;
+  if (!('CLAUDE_PROJECT_DIR' in envOverrides)) delete env.CLAUDE_PROJECT_DIR;
   const result = spawnSync(HOOK_PATH, {
     input: JSON.stringify(payload),
     encoding: 'utf8',

@@ -16,6 +16,10 @@ HIVE_ROOT="${HIVE_ROOT:-$(dirname "$SCRIPT_DIR")}"
 # shellcheck source=hooks/common.sh
 . "$HIVE_ROOT/hooks/common.sh"
 
+# PANT-1651: a workflow-discipline gate for Hive projects only; elsewhere it
+# must not interfere with Agent calls.
+_hive_hook_guard
+
 BYPASS_MARKER="__MESSAGES_SESSION_BYPASS__"
 
 # Escape a literal string for safe use inside an ERE alternative.

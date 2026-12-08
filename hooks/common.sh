@@ -21,6 +21,66 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HIVE_ROOT="${HIVE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 
+# --- Hive-project guard (PANT-1651) ---------------------------------------
+#
+# Session hooks are registered globally by the plugin, so they fire in every
+# Claude Code session, including ones started in $HOME or an unrelated repo.
+# They must do nothing there. A directory is a Hive project only when it has
+# a hive.config.yaml (root) or .pHive/hive.config.yaml. CONFIG_FILE, when set,
+# names the project config explicitly.
+#
+# The project directory is CLAUDE_PROJECT_DIR (set by Claude Code for hooks),
+# else $PWD. Deliberately NOT the plugin install dir: the plugin repo ships its
+# own hive.config.yaml, and falling back to it made every session look like a
+# Hive project.
+_hive_project_dir() {
+  printf '%s\n' "${CLAUDE_PROJECT_DIR:-$PWD}"
+}
+
+_hive_project_config() {
+  # An explicit CONFIG_FILE that exists marks a Hive project; a missing one
+  # means "defaults" to the resolvers, so fall through to the project dir.
+  if [[ -n "${CONFIG_FILE:-}" && -f "$CONFIG_FILE" ]]; then
+    printf '%s\n' "$CONFIG_FILE"
+    return 0
+  fi
+  local dir
+  dir="$(_hive_project_dir)"
+  if [[ -f "$dir/hive.config.yaml" ]]; then
+    printf '%s\n' "$dir/hive.config.yaml"
+    return 0
+  fi
+  if [[ -f "$dir/.pHive/hive.config.yaml" ]]; then
+    printf '%s\n' "$dir/.pHive/hive.config.yaml"
+    return 0
+  fi
+  return 1
+}
+
+_is_hive_project() {
+  _hive_project_config >/dev/null 2>&1
+}
+
+# Call at the top of a session hook: exits 0 (no-op) outside Hive projects.
+# Must be called from the hook's top level, not a subshell.
+_hive_hook_guard() {
+  _is_hive_project || exit 0
+}
+
+# --- User-level Hive home (PANT-1651) ---------------------------------------
+#
+# Cross-project state (memories, kg.sqlite, chromadb pid/port/log, projects
+# registry) lives in HIVE_HOME. Default ~/.claude/hive for compatibility.
+# Canonical resolvers: hive/lib/hive_home.py (Python), hive/lib/hive-home.js
+# (Node). Keep the three in step.
+_resolve_hive_home() {
+  local home_dir="${HIVE_HOME:-}"
+  if [[ -z "$home_dir" ]]; then
+    home_dir="${HOME}/.claude/hive"
+  fi
+  _canonicalize_path "$home_dir"
+}
+
 _canonicalize_path() {
   local path="$1"
   local resolved=""

@@ -7,8 +7,9 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Sequence
+from hive.lib.hive_home import hive_home
 
-DEFAULT_DB_PATH = Path.home() / ".claude" / "hive" / "kg.sqlite"
+DEFAULT_DB_PATH = hive_home() / "kg.sqlite"
 DENSITY_WINDOW_DAYS = 30
 
 

@@ -38,7 +38,9 @@ const NEW_VALUE = 0.8;
 
 function parseArgs(argv) {
   const args = {
-    dbPath: path.join(os.homedir(), '.claude', 'hive', 'kg.sqlite'),
+    // PANT-1651: HIVE_KG_SQLITE_PATH > $HIVE_HOME/kg.sqlite > ~/.claude/hive/kg.sqlite.
+    dbPath: (process.env.HIVE_KG_SQLITE_PATH || '').trim()
+      || path.join(((process.env.HIVE_HOME || '').trim() || path.join(os.homedir(), '.claude', 'hive')), 'kg.sqlite'),
     config: 'hive.config.yaml',
     windowDays: 30,
     now: new Date().toISOString(),

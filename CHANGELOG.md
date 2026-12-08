@@ -9,7 +9,24 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Fixed
+
+- **Hooks no-op outside Hive projects** (PANT-1651). The globally registered Stop,
+  PreToolUse(Agent) and SessionStart hooks exit 0 without writing anything unless the
+  session's project has `hive.config.yaml` (root or `.pHive/`). Previously a session in
+  any folder got a `.pHive/` there. The plugin's own `hive.config.yaml` no longer makes
+  every session look like a Hive project.
+- **No ChromaDB start attempt without chroma** (PANT-1651). The SessionStart hook checks
+  for a `chroma` binary first and creates no state when it is missing; `HIVE_CHROMADB=off`
+  disables it.
+- **KG writes on Node 22** (PANT-1651). `hive/lib/session-sqlite.cjs` falls back to
+  `node:sqlite` when the better-sqlite3 native addon can't load.
+
 ### Added
+
+- **`HIVE_HOME`** (PANT-1651). User-level state (memories, `kg.sqlite`, ChromaDB files,
+  projects registry) resolves from `HIVE_HOME`, default `~/.claude/hive`, in the Python,
+  Node and shell readers.
 
 - **`/plan` DAG executor routing** (epic `plan-dag-cutover`, PR #327). Routes `/plan`
   through the deterministic DAG executor when configured, mirroring the `/execute`

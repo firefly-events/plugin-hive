@@ -2,7 +2,7 @@
 /**
  * REGISTRY-DRIVEN BOOTSTRAP: Seed kg.sqlite from multiple Hive-enabled projects.
  *
- * Reads ~/.claude/hive/projects.yaml (or HIVE_PROJECTS_REGISTRY override),
+ * Reads $HIVE_HOME/projects.yaml (default ~/.claude/hive; or HIVE_PROJECTS_REGISTRY override),
  * walks each registered project's .pHive/cycle-state/, and invokes
  * kg-import-cycle-state.js against each so the global KG starts seeded with
  * multi-project decision history.
@@ -50,7 +50,8 @@ try {
   yaml = { load: parseRegistryFallback };
 }
 
-const DEFAULT_REGISTRY_PATH = path.join(os.homedir(), '.claude', 'hive', 'projects.yaml');
+// PANT-1651: $HIVE_HOME relocates the user-level Hive dir (hive/lib/hive-home.js).
+const DEFAULT_REGISTRY_PATH = path.join(((process.env.HIVE_HOME || '').trim() || path.join(os.homedir(), '.claude', 'hive')), 'projects.yaml');
 const REGISTRY_PATH = process.env.HIVE_PROJECTS_REGISTRY || DEFAULT_REGISTRY_PATH;
 const APPLY = process.argv.includes('--apply');
 const DRY_RUN = !APPLY;
@@ -371,7 +372,7 @@ function main() {
 
   if (DRY_RUN) {
     console.log('');
-    console.log('Dry-run only. Re-run with --apply to write triples to ~/.claude/hive/kg.sqlite.');
+    console.log('Dry-run only. Re-run with --apply to write triples to $HIVE_HOME/kg.sqlite (default ~/.claude/hive).');
   }
 
   // Non-zero exit if any per-project import failed; preserves CI signal.

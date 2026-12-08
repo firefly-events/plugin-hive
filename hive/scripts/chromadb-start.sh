@@ -3,7 +3,8 @@
 
 set -u
 
-STATE_DIR="${HOME}/.claude/hive"
+# PANT-1651: user-level Hive state lives in HIVE_HOME (default ~/.claude/hive).
+STATE_DIR="${HIVE_HOME:-${HOME}/.claude/hive}"
 LOCK_FILE="${STATE_DIR}/chromadb.lock"
 PID_FILE="${STATE_DIR}/chromadb.pid"
 PORT_FILE="${STATE_DIR}/chromadb.port"
@@ -145,6 +146,13 @@ launch_chroma() {
 }
 
 main() {
+  # PANT-1651: no chroma binary, no start attempt and no files. Checked before
+  # ensure_state_dir so a machine without chromadb gets nothing in HIVE_HOME.
+  if ! command -v chroma >/dev/null 2>&1; then
+    warn "chroma binary not found; install with 'pip install chromadb' or 'pipx install chromadb'"
+    return 0
+  fi
+
   ensure_state_dir || {
     warn "could not create $STATE_DIR"
     return 0

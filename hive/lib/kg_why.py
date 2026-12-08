@@ -7,10 +7,11 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
+from hive.lib.hive_home import hive_home
 
 
 DEFAULT_LIMIT = 20
-DEFAULT_DB_PATH = Path.home() / ".claude" / "hive" / "kg.sqlite"
+DEFAULT_DB_PATH = hive_home() / "kg.sqlite"
 TRIPLE_COLUMNS = (
     "subject",
     "predicate",

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Iterable, Literal
 
 from hive.lib.config import DEFAULT_BASELINE_CONFIG_PATH, DEFAULT_PROJECT_CONFIG_PATH, read_config_file
+from hive.lib.hive_home import hive_home
 
 
 MissReason = Literal[
@@ -24,7 +25,7 @@ PRIORITY_PREDICATES = frozenset({"phase_failed", "phase_blocked", "superseded"})
 DEFAULT_WINDOW_DAYS = 30
 DEFAULT_CROSS_PROJECT_PENALTY = 0.7
 DEFAULT_SURFACE_THRESHOLD = 1.0
-DEFAULT_KG_SQLITE_PATH = Path.home() / ".claude" / "hive" / "kg.sqlite"
+DEFAULT_KG_SQLITE_PATH = hive_home() / "kg.sqlite"
 
 
 @dataclass(frozen=True)

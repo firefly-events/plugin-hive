@@ -2,7 +2,7 @@
 /**
  * ONE-TIME UTILITY: Import cycle-state decisions into kg.sqlite
  *
- * Seeds ~/.claude/hive/kg.sqlite with decision triples derived from
+ * Seeds $HIVE_HOME/kg.sqlite (default ~/.claude/hive/kg.sqlite) with decision triples derived from
  * existing cycle-state YAML files in .pHive/cycle-state/*.yaml.
  *
  * Safe to run multiple times — idempotent via INSERT OR IGNORE.
@@ -54,7 +54,10 @@ try {
   };
 }
 
-const DB_PATH = path.join(os.homedir(), '.claude', 'hive', 'kg.sqlite');
+// PANT-1651: HIVE_KG_SQLITE_PATH > $HIVE_HOME/kg.sqlite > ~/.claude/hive/kg.sqlite
+// (same order as hive/lib/hive-home.js; inlined because this script is CJS).
+const DB_PATH = (process.env.HIVE_KG_SQLITE_PATH || '').trim()
+  || path.join(((process.env.HIVE_HOME || '').trim() || path.join(os.homedir(), '.claude', 'hive')), 'kg.sqlite');
 
 // argv parser — minimal, in-pattern with the existing --dry-run flag.
 function argvFlag(name) {
@@ -234,7 +237,8 @@ async function main() {
   let db;
   let insertStmt;
   if (!DRY_RUN) {
-    const Database = require('better-sqlite3');
+    // better-sqlite3, or node:sqlite when the native addon can't load (PANT-1651).
+    const Database = require('../hive/lib/session-sqlite.cjs').loadSqlite();
     db = new Database(DB_PATH);
     // SQLite leaves FK enforcement off per-connection — without this, an
     // undeclared predicate inserts silently despite the schema's
@@ -364,7 +368,8 @@ async function main() {
 }
 
 main().catch(err => {
-  if (err.code === 'MODULE_NOT_FOUND' && err.message.includes('better-sqlite3')) {
+  if ((err.code === 'MODULE_NOT_FOUND' && err.message.includes('better-sqlite3'))
+    || String(err.message).includes('better-sqlite3 not available')) {
     console.error('Error: better-sqlite3 is required for real imports.');
     console.error('Install with: npm install better-sqlite3');
     console.error('Or use --dry-run to preview without writing to the database.');
