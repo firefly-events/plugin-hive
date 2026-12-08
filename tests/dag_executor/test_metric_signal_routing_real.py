@@ -69,6 +69,14 @@ def _canned_outputs(
             "research_summary": "summary",
             "external_candidates_count": external_candidates_count,
         },
+        "kg-signal": {
+            "kg_findings": [],
+            "kg_findings_count": 0,
+        },
+        "metric-declaration": {
+            "enriched_proposals": [],
+            "metric_declaration_summary": "none",
+        },
         "proposal": {
             "approved_proposals": [],
             "skipped_proposals": [],
