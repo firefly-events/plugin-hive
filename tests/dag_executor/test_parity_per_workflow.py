@@ -116,6 +116,8 @@ _TEST_SWARM_CANNED = {
     "author-tests": {"test_manifest": "manifest", "test_files": "files-ref"},
     "validate-coverage": {"coverage_report": "100%"},
     "execute-platform-a": {"platform_a_results": "a-pass"},
+    # step-04b scenario-replay (1dbb6aaa) feeds validate-coverage.
+    "scenario-replay": {"replay_summary": "replayed"},
     "execute-platform-b": {"platform_b_results": "b-pass"},
     "file-bugs": {"bug_reports": "none"},
     "triage-failures": {"routing_decisions": "none"},

@@ -139,9 +139,6 @@ steps:
         step_id: implement
         output_name: work_dir
         optional: true
-    outputs:
-      - name: reconcile_status
-        type: string
     # NON-optional barrier: ReconcileHandler is a clean no-op when sha is absent
     # (local binding); with a real sha a materialisation failure MUST fail loud,
     # not be downgraded, or downstream review reads a stale tree.

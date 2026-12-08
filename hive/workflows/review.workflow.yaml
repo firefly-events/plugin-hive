@@ -71,9 +71,6 @@ steps:
         step_id: reviewer
         output_name: work_dir
         optional: true
-    outputs:
-      - name: reconcile_status
-        type: string
     optional: true
     timeout_ms: 120000
 

@@ -71,11 +71,16 @@ def test_step_02_analysis_output_format_declares_routing_fields():
     assert "external_candidates_count: int" in text
 
 
-def test_step_06_review_output_format_declares_change_verdict_3_values():
+def test_step_06_review_output_format_declares_review_verdict_3_values():
+    # c748ab2c (#32) collapsed the review step to the single canonical schema
+    # the `review` node declares in development.classic.workflow.yaml:
+    # review_verdict + review_findings. change_verdict/needs_fix_loop are gone
+    # from this step (change_verdict stays in meta-team step-06-evaluation).
     text = (STEPS / "development-classic/step-06-review.md").read_text(encoding="utf-8")
-    assert "change_verdict: str" in text
+    assert "review_verdict: str" in text
     assert "passed | needs_optimization | needs_revision" in text
-    assert "needs_fix_loop: bool" in text
+    assert "review_findings: str" in text
+    assert "change_verdict" not in text
 
 
 def test_step_06_evaluation_distinguishes_change_verdict_and_cycle_verdict():

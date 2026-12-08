@@ -355,6 +355,17 @@ def _expand_glob(root: Path, pattern: str) -> list[Path]:
     if not root.is_dir():
         return []
     try:
+        # In Python <=3.12, Path.glob("dir/**") only yields directories, whereas
+        # Python 3.13+ yields both directories and files. Expand "dir/**/*" too
+        # so recursive globs match files consistently across Python versions.
+        if pattern == "**" or pattern.endswith("/**"):
+            seen: set[Path] = set()
+            results: list[Path] = []
+            for p in (*root.glob(pattern), *root.glob(f"{pattern}/*")):
+                if p not in seen:
+                    seen.add(p)
+                    results.append(p)
+            return results
         return list(root.glob(pattern))
     except Exception:
         return []

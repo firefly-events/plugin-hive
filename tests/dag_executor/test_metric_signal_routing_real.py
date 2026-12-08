@@ -69,12 +69,26 @@ def _canned_outputs(
             "research_summary": "summary",
             "external_candidates_count": external_candidates_count,
         },
+        # step-02c kg-signal (wired in 5b8a318b) is the 4th routing signal.
+        # Held empty so these scenarios exercise the other three in isolation.
+        "kg-signal": {
+            "kg_findings": [],
+            "kg_signal_summary": "summary",
+            "kg_findings_count": 0,
+        },
         "proposal": {
             "approved_proposals": [],
             "skipped_proposals": [],
         },
         "backlog-fallback": {
             "backlog_dry_run_report": {"decision": "no-fallback-available"},
+        },
+        # step-03c metric-declaration (59be9a14) sits between proposal and
+        # implementation.
+        "metric-declaration": {
+            "enriched_proposals": [],
+            "metric_declaration_summary": "summary",
+            "metric_gate_failures": [],
         },
         "implementation": {
             "changes_made": [],
