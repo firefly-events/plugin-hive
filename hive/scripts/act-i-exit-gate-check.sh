@@ -26,9 +26,18 @@ if [ ! -f "$KG_DB" ]; then
   exit 0
 fi
 
-count=$(sqlite3 "$KG_DB" \
-  "SELECT COUNT(*) FROM triples WHERE predicate IN ('phase_failed','phase_blocked','superseded');" \
-  2>/dev/null || echo 0)
+COUNT_SQL="SELECT COUNT(*) FROM triples WHERE predicate IN ('phase_failed','phase_blocked','superseded');"
+# The sqlite3 CLI isn't installed everywhere (e.g. minimal hosts); fall back
+# to Python's built-in sqlite3 module so the gate still counts correctly.
+if command -v sqlite3 >/dev/null 2>&1; then
+  count=$(sqlite3 "$KG_DB" "$COUNT_SQL" 2>/dev/null || echo 0)
+elif command -v python3 >/dev/null 2>&1; then
+  count=$(python3 -c 'import sqlite3, sys
+con = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+print(con.execute(sys.argv[2]).fetchone()[0])' "$KG_DB" "$COUNT_SQL" 2>/dev/null || echo 0)
+else
+  count=0
+fi
 
 # Normalize to an integer; sqlite errors fall through as 0.
 case "$count" in
