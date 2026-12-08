@@ -236,9 +236,6 @@ steps:
         source: step_output
         step_id: author
         output_name: epic_dir
-    outputs:
-      - name: reconcile_status
-        type: string
     timeout_ms: 120000
 
   # ── Output-validation gate: s3 schema-validates committed epic + stories ─────

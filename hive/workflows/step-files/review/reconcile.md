@@ -25,6 +25,6 @@ the reviewer's branch commit so the gate provably validates real committed files
 
 ## Outputs
 
-| Name               | Type   | Notes                               |
-|--------------------|--------|-------------------------------------|
-| `reconcile_status` | string | `"noop"` (local) or JSON from CLI.  |
+No declared outputs. The local no-op (sha absent) produces none; when sha is
+present the node passes through the `cli.mjs reconcile` JSON (`merged`, `sha`,
+`output`) undeclared, so nothing downstream binds to it by name.

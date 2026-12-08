@@ -93,12 +93,13 @@ def test_doc_encodes_and_of_empty_rule(doc: Path):
 
 
 def test_workflow_yaml_when_predicates_match_canonical_form():
-    """The canonical 3-clause OR / AND predicates wired in
+    """The canonical 4-clause OR / AND predicates wired in
     meta-team-cycle.workflow.yaml are the executor-facing encoding of
     the AND-of-empty rule. They must NOT silently regress to a
     single-signal `metric_signal == true` form (the brief's literal
     AC #5/#6 wording, which would re-introduce the meta-2026-04-29
-    conflation bug)."""
+    conflation bug). The 4th clause (`kg_findings_count`) joined the
+    signal set in 5b8a318b when step-02c kg-signal was wired in."""
 
     text = (REPO_ROOT / "hive/workflows/meta-team-cycle.workflow.yaml").read_text(
         encoding="utf-8"
@@ -106,12 +107,14 @@ def test_workflow_yaml_when_predicates_match_canonical_form():
     expected_or = (
         '"$analysis.output.findings_count > 0 || '
         "$analysis.output.metric_signal == true || "
-        '$external-research.output.external_candidates_count > 0"'
+        "$external-research.output.external_candidates_count > 0 || "
+        '$kg-signal.output.kg_findings_count > 0"'
     )
     expected_and = (
         '"$analysis.output.findings_count == 0 && '
         "$analysis.output.metric_signal == false && "
-        '$external-research.output.external_candidates_count == 0"'
+        "$external-research.output.external_candidates_count == 0 && "
+        '$kg-signal.output.kg_findings_count == 0"'
     )
     assert expected_or in text, (
         "step-03 `when:` predicate has drifted from the canonical "
