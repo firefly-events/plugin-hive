@@ -38,8 +38,9 @@ _hive_project_dir() {
 }
 
 _hive_project_config() {
-  if [[ -n "${CONFIG_FILE:-}" ]]; then
-    [[ -f "$CONFIG_FILE" ]] || return 1
+  # An explicit CONFIG_FILE that exists marks a Hive project; a missing one
+  # means "defaults" to the resolvers, so fall through to the project dir.
+  if [[ -n "${CONFIG_FILE:-}" && -f "$CONFIG_FILE" ]]; then
     printf '%s\n' "$CONFIG_FILE"
     return 0
   fi

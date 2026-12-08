@@ -21,10 +21,16 @@ const REPO_ROOT = path.join(__dirname, '..', '..');
 const HOOK_PATH = path.join(REPO_ROOT, 'hooks', 'check-agent-misuse.sh');
 
 function runHook(payload) {
+  // The hook no-ops outside Hive projects (PANT-1651); pin the project to
+  // this repo (which has hive.config.yaml) rather than an ambient value.
+  const env = { ...process.env };
+  delete env.CLAUDE_PROJECT_DIR;
+  delete env.CONFIG_FILE;
   const result = spawnSync(HOOK_PATH, {
     input: JSON.stringify(payload),
     encoding: 'utf8',
     cwd: REPO_ROOT,
+    env,
   });
   if (result.error) {
     throw result.error;
