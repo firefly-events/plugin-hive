@@ -9,7 +9,7 @@ Non-goal: no V1 provider-wrapper runtime change.
 
 ## Current state (V1)
 
-The provider wrapper at `hive/lib/sandcastle-provider.js` creates a new
+The provider wrapper at `hive/lib/sandcastle-provider.cjs` creates a new
 sandbox for every execution request. The Sandcastle `createSandbox()` call
 is made at the start of each run and the resulting sandbox is closed after
 the run completes. Cold-start overhead is therefore incurred on every run.
@@ -28,7 +28,7 @@ would be:
 
 - A new module (e.g. `hive/lib/sandcastle-pool.js`) that owns the pool
   lifecycle — initialization, leasing, release, and drain on shutdown.
-- `hive/lib/sandcastle-provider.js` updated to acquire a sandbox from the
+- `hive/lib/sandcastle-provider.cjs` updated to acquire a sandbox from the
   pool instead of calling `createSandbox()` inline.
 - Lifecycle integration with `wt.close()`: the pool drain must be called
   before the worktree is closed, or the borrowed sandbox returned to the
@@ -53,7 +53,7 @@ equivalent instrumentation before opening a follow-on story.
 The following are explicitly **out of scope** for this placeholder and for
 any story that directly descends from it:
 
-- **V1 provider-wrapper runtime change** — `hive/lib/sandcastle-provider.js`
+- **V1 provider-wrapper runtime change** — `hive/lib/sandcastle-provider.cjs`
   is unchanged by this story. No warm-pool behavior is added.
 - **YAML config surface for pool size** — no `hive.config.yaml` key for
   pool size is introduced here.
@@ -65,7 +65,7 @@ any story that directly descends from it:
 When cold-start evidence justifies action, a follow-on story should:
 
 1. Add `hive/lib/sandcastle-pool.js` with acquire/release/drain API.
-2. Update `hive/lib/sandcastle-provider.js` to delegate sandbox creation
+2. Update `hive/lib/sandcastle-provider.cjs` to delegate sandbox creation
    to the pool.
 3. Add pool lifecycle tests, including drain-on-close behavior.
 4. Optionally expose `execution.sandcastle.warmPoolSize` in

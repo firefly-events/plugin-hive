@@ -12,7 +12,7 @@
 
 'use strict';
 
-const { streamEvents } = require('./session-client');
+const { streamEvents } = require('./session-client.cjs');
 
 const DEFAULT_STUCK_THRESHOLD_MS = 90 * 1000; // 90 seconds
 

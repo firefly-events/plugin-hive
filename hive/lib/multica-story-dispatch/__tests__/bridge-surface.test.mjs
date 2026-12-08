@@ -169,7 +169,9 @@ async function setupGitFixture() {
 
   // Bare repo acts as "remote"
   const bareDir = path.join(tmpDir, 'bare.git');
-  await execAsync('git', ['init', '--bare', bareDir]);
+  // Pin HEAD to main: the fixture pushes main, and a clone of a bare repo whose
+  // HEAD names an unborn default branch (e.g. master) starts with no history.
+  await execAsync('git', ['init', '--bare', '--initial-branch=main', bareDir]);
 
   // Working repo cloned from bare
   const workDir = path.join(tmpDir, 'work');

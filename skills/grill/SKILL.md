@@ -63,6 +63,8 @@ The skill produces exactly one grill-record per invocation. Re-running grill aga
 
 This skill ends at step 2. Phase A2 owns step 3 onward (story `a-28-grill-plan-a2-wiring`).
 
+**Downstream: decision records.** For stories that `/plan` step 14a2 flags as significant, the **decision-record** skill drafts a `proposed` MADR from this grill debate: the options argued over, the tension each one resolves, and the line references behind each finding. Grill itself still proposes nothing. To make a draft possible, link every finding to the file, line or command that grounds it, because the draft refuses any claim without a citation. See [`skills/decision-record/SKILL.md`](../decision-record/SKILL.md).
+
 ## Out of scope
 
 - Inline plan integration — grill is OUT of plan internals by design
@@ -75,6 +77,7 @@ This skill ends at step 2. Phase A2 owns step 3 onward (story `a-28-grill-plan-a
 
 - [`hive/references/grill-record-template.md`](../../hive/references/grill-record-template.md) — grill-record output template
 - [`hive/references/skill-prelude.md`](../../hive/references/skill-prelude.md) — preamble + CONTEXT.md substrate citation
+- [`skills/decision-record/SKILL.md`](../decision-record/SKILL.md) — drafts a proposed MADR from the grill debate for flagged stories
 - `.pHive/CONTEXT.md` — project domain glossary (substrate for the adversarial pass)
 - `skills/plan/SKILL.md` Phase A2 — caller (wiring lands in story a-28-grill-plan-a2-wiring)
 - `hive/agents/researcher.md` — emits `inconsistency_risk_signals` consumed by grill (wiring lands in story a-28-grill-plan-a2-wiring)

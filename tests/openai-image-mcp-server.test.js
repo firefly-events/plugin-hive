@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const server = require('../hive/lib/openai-image-mcp-server.js');
+const server = require('../hive/lib/openai-image-mcp-server.cjs');
 
 function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'openai-image-mcp-'));

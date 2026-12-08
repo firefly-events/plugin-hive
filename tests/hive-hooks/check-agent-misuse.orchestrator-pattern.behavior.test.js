@@ -64,7 +64,7 @@ test('case a — Messages-API bypass requires the structured marker', async (t) 
       tool_input: {
         prompt: [
           'Implement story from .pHive/epics/cwc-2026-integration/stories/s10-a7-agent-spawn-flow-hook-relax.yaml.',
-          'Route the spawn through hive/lib/messages-session.js Agent() substrate.',
+          'Route the spawn through hive/lib/messages-session.cjs Agent() substrate.',
           'This is an execution workflow phase for the story.',
         ].join(' '),
         description: 'developer working on s10-a7 through Messages-API',

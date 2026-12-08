@@ -93,7 +93,7 @@ jobs:
       - name: Install host-side runner deps (BYO)
         # plugin-hive treats root package.json as opt-in BYO (see
         # feedback_byo_enhancements_no_root_deps). Install only what the
-        # host-side sandcastle-worker-runner.js actually needs via
+        # host-side sandcastle-worker-runner.cjs actually needs via
         # `npm install --no-save`. The codex CLI + everything else
         # (claude/codex auth surface) lives INSIDE the sandcastle image.
         run: npm install --no-save @ai-hero/sandcastle zod
@@ -305,7 +305,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ISSUE_NUMBER: ${{ inputs.issue_number }}
         run: |
-          node hive/lib/sandcastle-worker-runner.js "${ISSUE_NUMBER}" > result.json
+          node hive/lib/sandcastle-worker-runner.cjs "${ISSUE_NUMBER}" > result.json
 
       - name: Upload worker result
         if: always()

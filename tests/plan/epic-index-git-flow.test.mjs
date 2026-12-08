@@ -9,7 +9,7 @@
  *      context as `${git_flow_resolution}`.
  *   2. `skills/plan/SKILL.md` Phase C step 15 documents the canonical
  *      `git_flow:` block in the emitted `epic.yaml` template.
- *   3. `hive/references/story-yaml-schema.md` §5 carries the same block
+ *   3. `hive/references/story-yaml-schema.md` "Epic index" section carries the same block
  *      in its canonical-template section + a field table.
  *   4. The documented idempotency rule (update-in-place / insert-
  *      after-methodology) is applicable to a worked example without
@@ -97,7 +97,7 @@ test('AC2 plan Phase C step 15 templates a git_flow block with both fields', () 
     /Idempotency on re-plan/i,
     'step 15 must document the idempotency-on-re-plan contract',
   );
-  // Cross-reference to schema doc §5 so readers can find the field table.
+  // Cross-reference to the schema doc's Epic index section so readers can find the field table.
   assert.match(
     step15Slice,
     /story-yaml-schema\.md/,
@@ -105,14 +105,21 @@ test('AC2 plan Phase C step 15 templates a git_flow block with both fields', () 
   );
 });
 
+// The section number moves as sections are added to the schema doc
+// (it was §5, now §6), so locate it by title.
+const EPIC_INDEX_HEADING = /^##\s+\d+\.\s+Epic index/m;
+function epicIndexSlice() {
+  return schemaDoc.split(EPIC_INDEX_HEADING)[1] || '';
+}
+
 // ---------------------------------------------------------------------------
-// AC3: story-yaml-schema.md §5 documents the new block
+// AC3: story-yaml-schema.md's Epic index section documents the new block
 // ---------------------------------------------------------------------------
 
-test('AC3 story-yaml-schema.md §5 carries the canonical epic.yaml template + git_flow table', () => {
-  assert.match(schemaDoc, /^##\s+5\.\s+Epic index/m, 'schema doc must have a §5 "Epic index" section');
+test('AC3 story-yaml-schema.md Epic index section carries the canonical epic.yaml template + git_flow table', () => {
+  assert.match(schemaDoc, EPIC_INDEX_HEADING, 'schema doc must have a numbered "Epic index" section');
   // Canonical template block.
-  const fiveSlice = schemaDoc.split(/##\s+5\.\s+Epic index/)[1] || '';
+  const fiveSlice = epicIndexSlice();
   assert.match(fiveSlice, /name:\s*<epic-id>/);
   assert.match(fiveSlice, /title:\s*<human title>/);
   assert.match(fiveSlice, /methodology:\s*<classic\|tdd\|bdd>/);
@@ -120,7 +127,7 @@ test('AC3 story-yaml-schema.md §5 carries the canonical epic.yaml template + gi
   assert.match(fiveSlice, /base_branch:\s*<resolved>/);
   assert.match(fiveSlice, /branch_strategy:\s*<resolved>/);
   // Field semantics subsection.
-  assert.match(fiveSlice, /###\s+5\.2\s+The\s+`git_flow`\s+block/);
+  assert.match(fiveSlice, /###\s+\d+\.2\s+The\s+`git_flow`\s+block/);
   assert.match(fiveSlice, /Pinning rationale/);
   assert.match(fiveSlice, /Idempotency on re-plan/);
   assert.match(fiveSlice, /Back-compat/);
@@ -221,11 +228,11 @@ test('AC4 idempotency — re-plan inserts git_flow block after methodology when 
 // parseable as YAML — make sure the documentation isn't subtly broken.
 // ---------------------------------------------------------------------------
 
-test('AC2 the §5 canonical template renders into valid YAML when stub values are substituted', () => {
-  const fiveSlice = schemaDoc.split(/##\s+5\.\s+Epic index/)[1] || '';
+test('AC2 the Epic index canonical template renders into valid YAML when stub values are substituted', () => {
+  const fiveSlice = epicIndexSlice();
   // Extract the first fenced ```yaml ... ``` block — that's the canonical template.
   const fenceMatch = fiveSlice.match(/```yaml\n([\s\S]*?)\n```/);
-  assert.ok(fenceMatch, 'schema §5 must contain a ```yaml fenced template');
+  assert.ok(fenceMatch, 'schema Epic index section must contain a ```yaml fenced template');
   const template = fenceMatch[1];
   // Substitute the placeholder tokens with concrete values.
   const rendered = template

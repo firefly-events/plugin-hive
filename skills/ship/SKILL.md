@@ -339,6 +339,17 @@ If task tracking is configured, project the same final status through the
 task-tracking adapter using skill context `ship`. Adapter failure is recoverable:
 local story YAML and episode markers remain the source of truth.
 
+**Accept decision records.** For each shipped story with
+`decision_record.status: proposed`, invoke **decision-record** in `accept` mode
+with the story's merged PR URL (`python3 hive/lib/decision_record.py accept
+<path> --pr <url>`). The PR must already be merged; an open PR is not acceptance.
+The helper sets `status: accepted`, fills `prs[]`, and writes `superseded-by`
+into every record listed in `supersedes`. Commit the changed files through a PR
+to the base branch (`docs(decision): accept <ID>`), then set
+`decision_record.status: accepted`. A refusal (missing superseded record, or a
+conflicting `superseded-by`) is reported and never blocks the ship. The record
+stays `proposed` until it is fixed.
+
 Finally, run `/status {epic-id}` or invoke the same read-only status derivation
 path for every target epic and report the resulting shipped state. `/status`
 itself must remain read-only; do not add status writes to it.
@@ -458,4 +469,5 @@ Worktree cleanup:
 - [`skills/execute/SKILL.md`](../execute/SKILL.md) - primary version bump owner and ship-time safety-net patch rules.
 - [`skills/status/SKILL.md`](../status/SKILL.md) - read-only status reporting and `deriveStoryStatus` usage.
 - [`hive/lib/release_post.mjs`](../../hive/lib/release_post.mjs) - release artifact generator.
+- [`skills/decision-record/SKILL.md`](../decision-record/SKILL.md) - `accept` mode used by step 8: proposed → accepted, `prs[]`, `superseded-by`.
 - [`skills/marketing-campaign/SKILL.md`](../marketing-campaign/SKILL.md) - post-release campaign skill invoked by step 9 (`--from-ship` mode); owns the user-review gate and campaign output.

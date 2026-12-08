@@ -25,7 +25,10 @@ function readmeBadgeLine(readme) {
     .find((line) => line.includes('img.shields.io/badge/version-'));
 }
 
-test('multica execute mode docs and release versions are aligned at 2.7.0', async () => {
+// The multica execute mode shipped in 2.7.0. Later releases bump the version,
+// so assert that the release manifests and README badge agree with
+// plugin.json, and that the 2.7.0 CHANGELOG entry still documents the mode.
+test('multica execute mode docs and release versions are aligned', async () => {
   const [
     pluginJson,
     marketplaceJson,
@@ -40,11 +43,15 @@ test('multica execute mode docs and release versions are aligned at 2.7.0', asyn
     readText('GUIDE.md'),
   ]);
 
-  assert.equal(pluginJson.version, '2.7.0');
-  assert.equal(marketplaceJson.version, '2.7.0');
-  assert.equal(marketplaceJson.plugins[0].version, '2.7.0');
+  const version = pluginJson.version;
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  assert.equal(marketplaceJson.version, version);
+  assert.equal(marketplaceJson.plugins[0].version, version);
 
-  assert.match(readmeBadgeLine(readme), /version-2\.7\.0-green/);
+  assert.ok(
+    readmeBadgeLine(readme).includes(`version-${version}-green`),
+    `README.md version badge shows ${version}`,
+  );
 
   assert.match(changelog, /^## \[2\.7\.0\]/m);
   for (const needle of [
@@ -58,7 +65,9 @@ test('multica execute mode docs and release versions are aligned at 2.7.0', asyn
 
   for (const needle of [
     'HIVE_EXECUTION_MODE=multica',
-    'execution.mode: multica',
+    // README shows the knob as a YAML block (execution:\n  mode: multica).
+    'execution.mode',
+    'mode: multica',
   ]) {
     assert.ok(readme.includes(needle), `README.md contains ${needle}`);
   }

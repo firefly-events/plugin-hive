@@ -1,11 +1,11 @@
 'use strict';
 
 /**
- * hive/lib/sandcastle-worker-runner.js
+ * hive/lib/sandcastle-worker-runner.cjs
  *
  * Thin wrapper around `sandcastle.run()` that invokes the worker prompt at
  * .sandcastle/prompts/worker-issue-pickup.md with Output.object() typed
- * against hive/lib/sandcastle-worker-schema.js.
+ * against hive/lib/sandcastle-worker-schema.cjs.
  *
  * Story: s2-sandcastle-worker-prompt (sandcastle-ops-layer)
  *
@@ -27,7 +27,7 @@
  * docker so unit tests can verify the run() call args without booting a
  * container. Not part of public API.
  *
- * CLI: `node hive/lib/sandcastle-worker-runner.js [<issue#>]`
+ * CLI: `node hive/lib/sandcastle-worker-runner.cjs [<issue#>]`
  *      Prints the parsed result.object JSON to stdout. Non-zero exit on
  *      failure-to-run. (Worker `status: "failed"` is exit 0 — the worker
  *      ran fine; only infrastructure failures yield non-zero.)
@@ -41,7 +41,7 @@ const path = require('node:path');
 // peer dep tree).
 function getDefaultOutputSchema() {
   // eslint-disable-next-line global-require
-  return require('./sandcastle-worker-schema.js').ResultSchema;
+  return require('./sandcastle-worker-schema.cjs').ResultSchema;
 }
 
 const DEFAULT_IMAGE = 'sandcastle:hive';

@@ -13,7 +13,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { getCloudMode } = require('./runtime-mode');
+const { getCloudMode } = require('./runtime-mode.cjs');
 let yaml = null;
 try {
   yaml = require('js-yaml');
@@ -105,7 +105,7 @@ async function sendEvents(sessionId, events) {
  */
 function buildCustomToolResultEvent(config, customToolUseId, result) {
   if (!getCloudMode(config)) return null;
-  const { buildCustomToolResult } = require('./session-turn-builder');
+  const { buildCustomToolResult } = require('./session-turn-builder.cjs');
   return buildCustomToolResult(customToolUseId, result);
 }
 
@@ -122,7 +122,7 @@ function buildCustomToolResultEvent(config, customToolUseId, result) {
  */
 function buildToolConfirmationEvent(config, toolUseId, result, denyMessage) {
   if (!getCloudMode(config)) return null;
-  const { buildToolConfirmation } = require('./session-turn-builder');
+  const { buildToolConfirmation } = require('./session-turn-builder.cjs');
   return buildToolConfirmation(toolUseId, result, denyMessage);
 }
 
@@ -201,7 +201,7 @@ async function registerSession(sessionId, fields, registryPath) {
  *   explicit call override → env HIVE_EXECUTION_SUBSTRATE → project hive.config.yaml
  *   → shipped baseline hive/hive.config.yaml
  *
- * substrate: 'messages'        → hive/lib/messages-session.js (default path)
+ * substrate: 'messages'        → hive/lib/messages-session.cjs (default path)
  * substrate: 'sessions-cloud'  → cloud adapter bootstrap guard / Sessions-API path
  *
  * @param {Object} opts
@@ -232,7 +232,7 @@ async function runSession(opts) {
 
   const dispatch = {
     messages: async () => {
-      const { runMessagesSession } = require('./messages-session');
+      const { runMessagesSession } = require('./messages-session.cjs');
       return runMessagesSession(opts);
     },
     'sessions-cloud': async () => runSessionsCloudSession(opts),

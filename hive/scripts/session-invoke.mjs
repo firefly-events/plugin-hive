@@ -27,12 +27,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Resolve lib path relative to this script
 const LIB_DIR = path.join(__dirname, '..', 'lib');
-const sessionClient = require(path.join(LIB_DIR, 'session-client.js'));
-const sessionSseReader = require(path.join(LIB_DIR, 'session-sse-reader.js'));
+const sessionClient = require(path.join(LIB_DIR, 'session-client.cjs'));
+const sessionSseReader = require(path.join(LIB_DIR, 'session-sse-reader.cjs'));
 const sessionRegistry = require(path.join(LIB_DIR, 'session-registry.js'));
 const sessionEpisodeWriter = require(path.join(LIB_DIR, 'session-episode-writer.js'));
-const sessionPromptBuilder = require(path.join(LIB_DIR, 'session-prompt-builder.js'));
-const sessionTurnBuilder = require(path.join(LIB_DIR, 'session-turn-builder.js'));
+const sessionPromptBuilder = require(path.join(LIB_DIR, 'session-prompt-builder.cjs'));
+const sessionTurnBuilder = require(path.join(LIB_DIR, 'session-turn-builder.cjs'));
 
 // ─── Exit code map ────────────────────────────────────────────────────────────
 const EXIT_CODES = {

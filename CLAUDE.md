@@ -37,7 +37,7 @@ bridge or shim. It must not be treated as precedent for new subsystem ownership.
 | `hive/lib/multica-story-dispatch/` | Node | Bridge |
 | `hive/lib/task-tracking-dispatch/` | Node / TypeScript | Bridge |
 | Task-tracking adapters | Node / TypeScript | Bridge |
-| Anthropic session stack (`hive/lib/session-*`, `messages-session.js`) | Node | Bridge |
+| Anthropic session stack (`hive/lib/session-*`, `messages-session.cjs`) | Node | Bridge |
 | Sandcastle provider and worker paths (`hive/lib/sandcastle-*`) | Node | Bridge |
 | Claude Code hooks (`hooks/*.sh`) | Shell | Shim |
 | OS sidecar / lifecycle scripts requiring host shell behavior | Shell | Shim |
@@ -53,7 +53,7 @@ migration proceeds.
 - **Multica dispatch** (`hive/lib/multica-story-dispatch/`) — drives Multica issue/task
   APIs, Codex brief injection, episode sync, insight distill. Load-bearing for
   Multica-routed stories. Disposition: deferred (needs a dedicated port + parity tests).
-- **Anthropic session stack** (`hive/lib/session-*`, `messages-session.js`) — uses
+- **Anthropic session stack** (`hive/lib/session-*`, `messages-session.cjs`) — uses
   `@anthropic-ai/sdk`, Node SSE/HTTP, SQLite closeout. Disposition: deferred (a real
   SDK + streaming rewrite, not a translation).
 - **Task-tracking adapters** (`hive/lib/task-tracking-dispatch/` + adapters) — ESM/TS

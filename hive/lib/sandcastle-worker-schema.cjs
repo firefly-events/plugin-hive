@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * hive/lib/sandcastle-worker-schema.js
+ * hive/lib/sandcastle-worker-schema.cjs
  *
  * Zod schema for the sandcastle worker's Output.object() structured result.
  *
