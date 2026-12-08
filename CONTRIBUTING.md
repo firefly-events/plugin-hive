@@ -151,7 +151,7 @@ Install the root dependencies first (`npm ci`). Three suites cover the repo:
 
 | Suite | Command | Runs |
 |-------|---------|------|
-| Node (`node:test`) | `npm test` (root) | Every file a bare `node --test` picks up, except the vitest-owned files below. Defaults to `--test-concurrency=4`; set `HIVE_TEST_CONCURRENCY` or pass `--test-concurrency=N` to change it. `node scripts/run-node-tests.mjs --list` prints the file set. |
+| Node (`node:test`) | `npm test` (root) | Every file a bare `node --test` picks up, except the vitest-owned files below. Defaults to `--test-concurrency=4`; set `HIVE_TEST_CONCURRENCY` or pass `--test-concurrency=N` to change it. `python3 scripts/run_node_tests.py --list` prints the file set. |
 | vitest | `cd hive/lib && npm test` | The files listed in that script's `vitest run` step. They import from `vitest` and fail under `node --test`, so the root runner skips exactly that list. Register new vitest files there. |
 | Python | `python3 -m pytest` | The Python suites. |
 
