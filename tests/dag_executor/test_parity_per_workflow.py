@@ -109,6 +109,19 @@ def test_code_review_linear_parity_event_sequence_byte_stable():
 # ---------------------------------------------------------------------------
 
 
+
+def _is_noop_reconcile(node, output) -> bool:
+    """Reconcile nodes run the real ReconcileHandler, not the stub agent.
+    With no upstream ``sha`` (local binding) the handler is a clean no-op
+    that materialises no outputs by contract (see
+    ``executor/tests/test_handlers_reconcile.py``), so its declared
+    ``reconcile_status`` is legitimately absent on the happy path."""
+    return (
+        node.node_type == NodeType.RECONCILE
+        and output.meta.get("reconcile") == "noop"
+        and output.outputs == {}
+    )
+
 _TEST_SWARM_CANNED = {
     "rebuild": {"build_report": "fresh"},
     "gather-context": {"context_doc": "<<ctx>>"},
@@ -117,6 +130,7 @@ _TEST_SWARM_CANNED = {
     "validate-coverage": {"coverage_report": "100%"},
     "execute-platform-a": {"platform_a_results": "a-pass"},
     "execute-platform-b": {"platform_b_results": "b-pass"},
+    "scenario-replay": {"replay_summary": "summary"},
     "file-bugs": {"bug_reports": "none"},
     "triage-failures": {"routing_decisions": "none"},
     "compile-report": {"session_report": "report"},
@@ -146,8 +160,10 @@ def test_test_swarm_materialised_outputs_match_workflow_declaration():
     # declaration exactly. Skipped steps (none in the happy path) are
     # absent from materialised.
     for step_id in graph.nodes:
-        declared = sorted(o.name for o in graph.nodes[step_id].outputs)
         actual = sorted(materialised[step_id].outputs.keys())
+        if _is_noop_reconcile(graph.nodes[step_id], materialised[step_id]):
+            continue
+        declared = sorted(o.name for o in graph.nodes[step_id].outputs)
         assert actual == declared, (
             f"step {step_id!r}: declared {declared}, materialised {actual}"
         )
@@ -354,6 +370,8 @@ def test_per_order_parity_event_set_matches_declared_steps(workflow_slug):
 
     # Materialised outputs match declared OutputRef names step-for-step.
     for step_id, node in graph.nodes.items():
+        if _is_noop_reconcile(node, materialised[step_id]):
+            continue
         declared = sorted(o.name for o in node.outputs)
         actual = sorted(materialised[step_id].outputs.keys())
         assert actual == declared, (
