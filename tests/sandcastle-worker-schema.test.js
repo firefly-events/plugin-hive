@@ -305,6 +305,6 @@ test('ResultSchema rejects when issue_number is negative', () => {
         pr_number: null,
         status: 'failed',
       }),
-    /positive|greater|-5/i
+    /positive|greater|too small|-5/i
   );
 });

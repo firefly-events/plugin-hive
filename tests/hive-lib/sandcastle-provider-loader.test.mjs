@@ -14,6 +14,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   createSandcastleProvider,
   SANDCASTLE_RANGE,
@@ -147,10 +150,16 @@ test("real-import path: resolves @ai-hero/sandcastle when installed", async (t) 
     // whole reason this loader exists. We fall through to the real test.
   }
 
+  // The real provider bind-mounts the codex config dir and requires it to
+  // exist; the default (.sandcastle/codex-config) is a gitignored local
+  // credential dir, so point it at an empty temp dir instead.
+  const codexConfigHostPath = mkdtempSync(join(tmpdir(), "sandcastle-codex-config-"));
+  t.after(() => rmSync(codexConfigHostPath, { recursive: true, force: true }));
+
   let provider;
   try {
     provider = await createSandcastleProvider(
-      { imageName: "test:no-build-needed" },
+      { imageName: "test:no-build-needed", codexConfigHostPath },
       { _reset: true },
     );
   } catch (e) {
