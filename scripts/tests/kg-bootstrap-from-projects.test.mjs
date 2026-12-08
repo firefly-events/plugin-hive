@@ -47,10 +47,26 @@ function makeMockBetterSqlite3(dir) {
       close() {}
     };
   `);
-  return path.join(dir, 'node_modules');
+  // NODE_PATH is only consulted after the normal node_modules lookup, so the
+  // repo's real better-sqlite3 would shadow this mock. Preload a resolver hook
+  // that redirects the bare specifier to the mock instead.
+  const preload = path.join(dir, 'mock-better-sqlite3.cjs');
+  fs.writeFileSync(preload, `
+    const Module = require('module');
+    const target = ${JSON.stringify(path.join(moduleDir, 'index.js'))};
+    const orig = Module._resolveFilename;
+    Module._resolveFilename = function (request, ...rest) {
+      if (request === 'better-sqlite3') return target;
+      return orig.call(this, request, ...rest);
+    };
+  `);
+  return preload;
 }
 
-function runBootstrap(fixture, args = [], env = {}) {
+function runBootstrap(fixture, args = [], env = {}, preload = null) {
+  // The bootstrap spawns kg-import-cycle-state.js per project, so the mock
+  // preload must reach that grandchild via NODE_OPTIONS, not argv.
+  if (preload) env = { ...env, NODE_OPTIONS: `--require=${preload}` };
   return spawnSync(process.execPath, [SCRIPT, ...args], {
     cwd: ROOT,
     env: {
@@ -108,8 +124,8 @@ test('--apply without --yes-large-import refuses projected imports above 10k', (
 
 test('--apply with --yes-large-import succeeds for projected imports above 10k', () => {
   const fixture = makeFixture({ decisions: 10001, setDate: '2026-05-07' });
-  const nodePath = makeMockBetterSqlite3(fixture.dir);
-  const result = runBootstrap(fixture, ['--apply', '--yes-large-import'], { NODE_PATH: nodePath });
+  const preload = makeMockBetterSqlite3(fixture.dir);
+  const result = runBootstrap(fixture, ['--apply', '--yes-large-import'], {}, preload);
 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Mode:\s+apply/);
@@ -118,8 +134,8 @@ test('--apply with --yes-large-import succeeds for projected imports above 10k',
 
 test('--apply succeeds without --yes-large-import below 10k', () => {
   const fixture = makeFixture({ decisions: 2, setDate: '2026-05-07' });
-  const nodePath = makeMockBetterSqlite3(fixture.dir);
-  const result = runBootstrap(fixture, ['--apply'], { NODE_PATH: nodePath });
+  const preload = makeMockBetterSqlite3(fixture.dir);
+  const result = runBootstrap(fixture, ['--apply'], {}, preload);
 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Triples inserted:\s+2/);
