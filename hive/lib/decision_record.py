@@ -383,6 +383,15 @@ def find_record(directory: Path, record_id: str) -> Path | None:
     return None
 
 
+_BARE_URL_RE = re.compile(r"(?<![(<\w])(https?://[^\s<>()`]+[^\s<>()`.,;:!?'\"])")
+
+
+def _autolink(text: str) -> str:
+    """Wrap bare URLs in <...> outside code spans (markdownlint MD034)."""
+    parts = str(text).split("`")
+    return "`".join(_BARE_URL_RE.sub(r"<\1>", p) if i % 2 == 0 else p for i, p in enumerate(parts))
+
+
 def render_body(spec: dict[str, Any]) -> str:
     """Render the MADR 4 minimal body plus Pros/Cons and Evidence."""
     options = spec.get("options") or []
@@ -414,7 +423,7 @@ def render_body(spec: dict[str, Any]) -> str:
     more = spec.get("more_information")
     if more:
         lines += ["## More Information", "", more.strip(), ""]
-    return "\n".join(lines)
+    return "\n".join(_autolink(line) for line in lines)
 
 
 def draft(spec: dict[str, Any], directory: Path, *, today: str | None = None, overwrite: bool = False) -> dict[str, Any]:

@@ -158,6 +158,16 @@ def test_draft_option_without_pros_or_cons_has_no_double_blank(tmp_path):
     assert "### NNNN sequential ids\n\n- No pros or cons recorded.\n" in body
 
 
+def test_draft_wraps_bare_urls_but_not_code_or_links(tmp_path):
+    evidence = ["upstream: https://github.com/adr/madr/issues/28.", "see [docs](https://example.com/a)",
+                "`$ curl https://example.com/x` -> 200"]
+    data, body = dr.split_record(Path(dr.draft(spec(evidence=evidence), tmp_path)["path"]).read_text())
+    assert "- upstream: <https://github.com/adr/madr/issues/28>." in body
+    assert "- see [docs](https://example.com/a)" in body
+    assert "- `$ curl https://example.com/x` -> 200" in body
+    assert dr.validate(data, body, require_evidence=True) == []
+
+
 def test_draft_refuses_uncited_evidence(tmp_path):
     with pytest.raises(dr.RecordError, match="no citation"):
         dr.draft(spec(evidence=["Everyone knows sequential ids collide."]), tmp_path)
