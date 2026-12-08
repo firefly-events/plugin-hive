@@ -74,15 +74,23 @@ def test_backend_first_sequencing():
 
 
 def test_downstream_test_joins_on_both_implement_nodes():
-    """The `test` step's depends_on lists both implement nodes — that
-    multi-upstream join is what enables the
-    `none_failed_min_one_success` trigger_rule cascade for empty-domain
-    stories."""
+    """`test` joins on both implement paths — that multi-upstream join is
+    what enables the `none_failed_min_one_success` trigger_rule cascade
+    for empty-domain stories. Since s10 a reconcile node sits between each
+    implement node and `test`. Reconcile nodes are single-upstream, which
+    bypasses trigger_rule, so each mirrors its implement node's `when:`;
+    otherwise the no-op reconcile completes and `test` runs on an empty
+    domain."""
 
     graph = load_workflow(CLASSIC)
     test_deps = graph.nodes["test"].depends_on
-    assert "backend-implement" in test_deps
-    assert "frontend-implement" in test_deps
+    assert "reconcile-backend" in test_deps
+    assert "reconcile-frontend" in test_deps
+    for domain in ("backend", "frontend"):
+        reconcile = graph.nodes[f"reconcile-{domain}"]
+        implement = graph.nodes[f"{domain}-implement"]
+        assert reconcile.depends_on == [f"{domain}-implement"]
+        assert reconcile.when == implement.when
 
 
 def test_step_files_split_per_domain():

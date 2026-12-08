@@ -100,6 +100,8 @@ class _SpawnRecorder:
         self.sleeps = sleeps or {}
         self.raises = raises or {}
         self.calls: list[dict[str, Any]] = []
+        # step_id -> (monotonic start, monotonic end) of each spawn call.
+        self.spans: dict[str, tuple[float, float]] = {}
 
     def __call__(
         self,
@@ -117,9 +119,11 @@ class _SpawnRecorder:
                 "inputs": dict(inputs),
             }
         )
+        began = time.monotonic()
         sleep_for = self.sleeps.get(step_id, 0.0)
         if sleep_for:
             time.sleep(sleep_for)
+        self.spans[step_id] = (began, time.monotonic())
         if step_id in self.raises:
             raise self.raises[step_id]
         return dict(self.canned.get(step_id, {}))
@@ -217,12 +221,24 @@ def test_three_branch_fanout_wallclock_is_max_not_sum():
 
     # All five nodes completed.
     assert set(out.keys()) == {"root", "branch-a", "branch-b", "branch-c", "join"}
-    # Sequential wall-clock would be ≥ 3*sleep. Parallel must be < 2*sleep
-    # under any reasonable thread-pool overhead. Using 2x as the parity
-    # bar leaves >100% slack so this is not flaky.
-    assert wall_s < (sleep_s * 2.0), (
-        f"parallel fan-out took {wall_s:.3f}s; expected < "
-        f"{sleep_s * 2:.3f}s (sequential would be ≈{sleep_s * 3:.3f}s)"
+    # Parallelism is asserted on the branches' own spans, not on a fixed
+    # wall-clock bar: on a loaded macOS host a nominal 100ms time.sleep()
+    # overshoots to ~230ms (timer coalescing), so "< 2 * sleep_s" failed
+    # even though all three branches started within ~1ms of each other.
+    # Sequential execution would make the spans disjoint; parallel
+    # execution makes them overlap, whatever each sleep actually costs.
+    spans = [spy.spans[b] for b in ("branch-a", "branch-b", "branch-c")]
+    latest_start = max(s for s, _ in spans)
+    earliest_end = min(e for _, e in spans)
+    assert latest_start < earliest_end, (
+        f"branch spans do not overlap (latest start {latest_start:.3f} >= "
+        f"earliest end {earliest_end:.3f}); fan-out ran sequentially"
+    )
+    # And the walk costs less than the branches back to back.
+    branch_sum_s = sum(e - s for s, e in spans)
+    assert wall_s < branch_sum_s, (
+        f"parallel fan-out took {wall_s:.3f}s; sequential would be "
+        f"≈{branch_sum_s:.3f}s"
     )
 
 
