@@ -1,1 +1,0 @@
-{"event_id":"b4c2a3a3-2536-4567-becc-1aa981387d25","timestamp":"2026-12-08T13:21:10.293Z","run_id":"unknown","metric_type":"prose-runbook-fallback","skill":"unknown","method":"createStory","adapter":"/tmp/multica-claude-warm-3445064271/tmp/ttd-fixture-NDleo6/fixture-8.ts","gate_mode":"warning","error_code":"TIMEOUT"}

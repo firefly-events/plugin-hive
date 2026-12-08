@@ -1,1 +1,0 @@
-{"event_id":"0c5a9900-5f71-4bca-834a-777633f6376d","timestamp":"2026-12-08T13:21:10.235Z","run_id":"unknown","metric_type":"prose-runbook-fallback","skill":"unknown","method":"createStory","adapter":"/tmp/multica-claude-warm-3445064271/tmp/ttd-fixture-r7zrYj/fixture-6.ts","gate_mode":"warning","error_code":"AUTH_FAILURE"}
