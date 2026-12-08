@@ -16,7 +16,6 @@ Covers:
 
 from __future__ import annotations
 
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Sequence
@@ -62,10 +61,14 @@ def _evict_entry(class_id: str = "dag-run-state", hard_exclude: bool = False) ->
 
 
 def _make_old_file(path: Path, age_days: float = 40.0) -> None:
-    """Create file and set mtime to `age_days` days ago."""
+    """Create file and set mtime to `age_days` days before the fixed `_NOW`.
+
+    Anchored to `_NOW`, not the wall clock: the planner ages files against
+    the `now=_NOW` the tests pass, so a wall-clock mtime lands in the future
+    once the real date passes `_NOW` and the file is never a candidate."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.touch()
-    mtime = time.time() - age_days * 86400
+    mtime = _NOW.timestamp() - age_days * 86400
     import os
     os.utime(path, (mtime, mtime))
 

@@ -355,7 +355,18 @@ def _expand_glob(root: Path, pattern: str) -> list[Path]:
     if not root.is_dir():
         return []
     try:
-        return list(root.glob(pattern))
+        matched = list(root.glob(pattern))
+        # Python < 3.13 returns only directories for a pattern ending in "**";
+        # 3.13+ returns files too. Registry globs are written as "runs/**"
+        # meaning "everything under runs/", so add the files explicitly to
+        # get the same candidate set on every supported interpreter.
+        if pattern.rstrip("/").endswith("**"):
+            seen = set(matched)
+            for path in root.glob(pattern.rstrip("/") + "/*"):
+                if path not in seen:
+                    seen.add(path)
+                    matched.append(path)
+        return matched
     except Exception:
         return []
 

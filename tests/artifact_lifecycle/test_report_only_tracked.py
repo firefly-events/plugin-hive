@@ -124,6 +124,11 @@ class TestDryRunReportOnly:
         state_dir = tmp_path / ".pHive"
         audit_file = state_dir / "audits" / "run-001.yaml"
         self._make_shipped_yaml(audit_file)
+        # Age is measured against the fixed _NOW, so the file must predate it
+        # (a wall-clock mtime is in the future once the real date passes _NOW).
+        import os
+        before_now = _NOW.timestamp() - 86400
+        os.utime(audit_file, (before_now, before_now))
 
         entries = [e for e in load_tracked_classes() if e.class_id == "audit-record"]
         # Override threshold to 0 so age gate passes without git
