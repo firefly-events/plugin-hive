@@ -23,8 +23,11 @@ its original prompt after every answered envelope, so each process starts again
 from the top. Before each headless phase (and its guard), skip the step if
 `hive/lib/kickoff_progress.py`'s `is_phase_done("<phase-id>")` says this run
 (`HIVE_RUN_ID`) already finished it; after persisting a phase's answers, call
-`mark_phase_done("<phase-id>")`. Rules for retry rounds and `scenario-detect`:
-kickoff-protocol.md's "Run-scoped progress" section.
+`mark_phase_done("<phase-id>")`. From a shell, run it by file path:
+`python3 "${CLAUDE_PLUGIN_ROOT}/hive/lib/kickoff_progress.py" check|mark <phase-id>`
+(`check`: 0 = done, 1 = not done, 2 = could not run; stop on 2, never re-ask).
+Rules for retry rounds and `scenario-detect`: kickoff-protocol.md's
+"Run-scoped progress" section.
 
 For a fresh kickoff, include the metrics opt-in question before scenario-specific work:
 - Ask (headless: phase `1a`): `Enable metrics tracking?`

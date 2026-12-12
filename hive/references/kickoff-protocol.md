@@ -79,15 +79,28 @@ passes its run id). `hive/lib/kickoff_progress.py` (JS twin:
 In headless mode, for **every phase id in the table above** (and its `-round-2`
 retry ids):
 
+Run the shell form by file path, never as `python3 -m hive.lib.kickoff_progress`:
+kickoff runs in the project directory, where the plugin's `hive` package is not
+importable. The script puts the plugin root on its own path:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/hive/lib/kickoff_progress.py" check <phase-id>
+```
+
+Exit codes: `0` = done, `1` = not done, `2` = **could not run** (bad usage, an
+import failure, an unreadable or unwritable record). Treat `2`, or any other
+code, as an error: stop and report it. Never read it as "not done" and re-ask
+the phase, since that is the loop this record exists to prevent.
+
 1. **Before the step's guard and its Ask**, check
-   `is_phase_done("<phase-id>")` (shell:
-   `python3 -m hive.lib.kickoff_progress check <phase-id>`, exit 0 = done). If it
-   is done, **skip the whole step**: do not run its guard, do not ask, do not
-   re-write its answers. Its result is already on disk. Continue to the next step.
+   `is_phase_done("<phase-id>")` (shell: `... check <phase-id>`, exit 0 = done).
+   If it is done, **skip the whole step**: do not run its guard, do not ask, do
+   not re-write its answers. Its result is already on disk. Continue to the next
+   step.
 2. **After the step's answers are persisted** to their real destination
    (`hive.config.yaml`, `.pHive/project-profile.yaml`, ...), call
-   `mark_phase_done("<phase-id>")` (shell:
-   `python3 -m hive.lib.kickoff_progress mark <phase-id>`). Never mark a phase
+   `mark_phase_done("<phase-id>")` (shell: `... mark <phase-id>`; a non-zero
+   exit is an error, see above). Never mark a phase
    before its answers are persisted: a process killed in between must ask again,
    not skip.
 3. **Retry rounds.** Mark the round-1 phase (`project-classification`, `1b`) done as

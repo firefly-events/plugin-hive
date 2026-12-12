@@ -24,11 +24,18 @@ Shape of `.pHive/kickoff/progress.yaml`:
     completed_phases: [1a, project-classification, ...]
     results: {scenario-detect: brownfield}   # optional per-phase values
 
-CLI (for a skill driving this from a shell):
+CLI (for a skill driving this from a shell). Run it by file path: a kickoff
+runs in the project directory, where `python3 -m hive.lib...` cannot find the
+plugin's package. The script puts the plugin root on sys.path itself.
 
-    python3 -m hive.lib.kickoff_progress check <phase>   # exit 0 = done, 1 = not done
-    python3 -m hive.lib.kickoff_progress mark <phase> [<result>]
-    python3 -m hive.lib.kickoff_progress result <phase>  # prints the stored result
+    KP="${CLAUDE_PLUGIN_ROOT}/hive/lib/kickoff_progress.py"
+    python3 "$KP" check <phase>           # exit 0 = done, 1 = not done
+    python3 "$KP" mark <phase> [<result>]
+    python3 "$KP" result <phase>          # prints the stored result
+
+Exit code 2 from any command means "could not run" (bad usage, the plugin's
+modules failed to import, an unreadable or unwritable record). It is never a
+"not done" answer: the caller must stop and report it, not re-ask the phase.
 """
 
 from __future__ import annotations
@@ -38,7 +45,23 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from hive.lib.question_gateway import _read_yaml, _write_yaml
+EXIT_DONE = 0
+EXIT_NOT_DONE = 1
+EXIT_ERROR = 2
+
+if __name__ == "__main__":
+    # Run by file path from a project directory: make `hive.lib` importable.
+    _plugin_root = str(Path(__file__).resolve().parents[2])
+    if _plugin_root not in sys.path:
+        sys.path.insert(0, _plugin_root)
+
+try:
+    from hive.lib.question_gateway import _read_yaml, _write_yaml
+except ImportError as exc:
+    if __name__ != "__main__":
+        raise
+    print(f"kickoff_progress: cannot import the plugin's modules: {exc}", file=sys.stderr)
+    sys.exit(EXIT_ERROR)
 
 RUN_ID_ENV = "HIVE_RUN_ID"
 DEFAULT_PROGRESS_PATH = Path.cwd() / ".pHive" / "kickoff" / "progress.yaml"
@@ -113,19 +136,23 @@ def mark_phase_done(
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[0] not in {"check", "mark", "result"}:
         print("usage: kickoff_progress (check|result) <phase> | mark <phase> [<result>]", file=sys.stderr)
-        return 2
+        return EXIT_ERROR
     command, phase = argv[0], argv[1]
-    if command == "check":
-        return 0 if is_phase_done(phase) else 1
-    if command == "result":
-        value = phase_result(phase)
-        if value is None:
-            return 1
-        print(value)
-        return 0
-    if not mark_phase_done(phase, argv[2] if len(argv) > 2 else None):
-        print(f"kickoff_progress: {RUN_ID_ENV} is not set; nothing recorded", file=sys.stderr)
-    return 0
+    try:
+        if command == "check":
+            return EXIT_DONE if is_phase_done(phase) else EXIT_NOT_DONE
+        if command == "result":
+            value = phase_result(phase)
+            if value is None:
+                return EXIT_NOT_DONE
+            print(value)
+            return EXIT_DONE
+        if not mark_phase_done(phase, argv[2] if len(argv) > 2 else None):
+            print(f"kickoff_progress: {RUN_ID_ENV} is not set; nothing recorded", file=sys.stderr)
+        return EXIT_DONE
+    except Exception as exc:  # noqa: BLE001 - any failure must read as "could not run", not "not done"
+        print(f"kickoff_progress: {command} {phase} failed: {exc}", file=sys.stderr)
+        return EXIT_ERROR
 
 
 if __name__ == "__main__":

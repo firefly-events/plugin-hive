@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -94,6 +97,50 @@ class KickoffProgressTests(unittest.TestCase):
 
         # A later re-kickoff (new run id) starts over, so preservation prompts still fire.
         self.assertEqual(kickoff_invocation("run-2"), "1a")
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "kickoff_progress.py"
+
+
+class KickoffProgressCliTests(unittest.TestCase):
+    """The documented shell form, run the way a kickoff runs it: from a project
+    directory outside the plugin checkout, with no PYTHONPATH (PR #15 review)."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.project = Path(self.tmp.name)
+
+    def run_cli(self, *args: str, run_id: str | None = "run-1") -> subprocess.CompletedProcess:
+        env = {k: v for k, v in os.environ.items() if k not in {"PYTHONPATH", "HIVE_RUN_ID"}}
+        if run_id is not None:
+            env["HIVE_RUN_ID"] = run_id
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            cwd=self.project, env=env, capture_output=True, text=True, check=False,
+        )
+
+    def test_check_and_mark_work_from_a_project_directory(self) -> None:
+        self.assertEqual(self.run_cli("check", "1a").returncode, 1, "not done yet")
+        marked = self.run_cli("mark", "1a")
+        self.assertEqual(marked.returncode, 0, marked.stderr)
+        self.assertTrue((self.project / ".pHive" / "kickoff" / "progress.yaml").exists())
+        self.assertEqual(self.run_cli("check", "1a").returncode, 0)
+        self.assertEqual(self.run_cli("check", "1a", run_id="run-2").returncode, 1, "another run is not done")
+
+    def test_result_round_trips_from_a_project_directory(self) -> None:
+        self.assertEqual(self.run_cli("mark", "scenario-detect", "brownfield").returncode, 0)
+        result = self.run_cli("result", "scenario-detect")
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, "brownfield"))
+
+    def test_could_not_run_is_exit_2_never_not_done(self) -> None:
+        self.assertEqual(self.run_cli("check").returncode, 2, "usage error")
+        progress = self.project / ".pHive" / "kickoff" / "progress.yaml"
+        progress.parent.mkdir(parents=True)
+        progress.write_text("run_id: [unclosed\n", encoding="utf-8")
+        broken = self.run_cli("check", "1a")
+        self.assertEqual(broken.returncode, 2, broken.stderr)
+        self.assertIn("failed", broken.stderr)
 
 
 if __name__ == "__main__":
