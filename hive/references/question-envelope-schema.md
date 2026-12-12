@@ -129,6 +129,13 @@ short-circuiting every future invocation's re-kickoff preservation prompt with a
 answer instead of asking again. Deleting on consume is simpler and more robust than adding
 an invocation/run-id dimension to every phase id.
 
+**Consequence for skills restarted from their original prompt.** Because the answered
+envelope is gone, a skill that a driver re-invokes from the top after every answered
+envelope can no longer see that it already passed a phase. Kickoff keeps its own
+run-scoped record of finished phases for this, keyed by the driver's `HIVE_RUN_ID` rather
+than by envelope (PANT-2120; see kickoff-protocol.md's "Run-scoped progress"). Envelopes
+stay run-agnostic and are still deleted on consume.
+
 **Consequence for multi-field validation retries.** When one envelope batches several
 questions and only some of them need a round-2 retry (e.g. kickoff's `project-classification`
 phase batches `project_type` + `has_ui`, and only an invalid `project_type` answer triggers a

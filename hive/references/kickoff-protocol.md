@@ -60,6 +60,55 @@ Registered as a phase id here (the two terms now appear in the table row above)
 so the phase-id namespace stays centrally discoverable even though the detailed
 contract still lives only in `SKILL.md`.
 
+### Run-scoped progress (PANT-2120)
+
+A headless driver does not resume a kickoff mid-step. After every answered
+envelope it re-invokes `/hive:kickoff` with the **original** prompt, so each
+process starts again at Step 0. The gateway deletes each envelope as it consumes
+it ("Deletion on consume" in `question-envelope-schema.md`), and the per-step
+guards below (Step 1a's `metrics.enabled` check, Step 1b's `ship_target` check,
+`project-classification`'s re-kickoff check, 2b-ii's Idempotent Guard) cannot tell
+"this run already answered it" from "an earlier kickoff left it on disk". Without
+a record of its own progress, a restarted kickoff asks every phase it already
+passed again, either fresh or as a "change?" prompt, and never gets past the early
+phases.
+
+The driver exports a stable `HIVE_RUN_ID` for every invocation of one run (Minerva
+passes its run id). `hive/lib/kickoff_progress.py` (JS twin:
+`hive/lib/kickoff_progress.js`) keeps `.pHive/kickoff/progress.yaml` keyed by it.
+In headless mode, for **every phase id in the table above** (and its `-round-2`
+retry ids):
+
+1. **Before the step's guard and its Ask**, check
+   `is_phase_done("<phase-id>")` (shell:
+   `python3 -m hive.lib.kickoff_progress check <phase-id>`, exit 0 = done). If it
+   is done, **skip the whole step**: do not run its guard, do not ask, do not
+   re-write its answers. Its result is already on disk. Continue to the next step.
+2. **After the step's answers are persisted** to their real destination
+   (`hive.config.yaml`, `.pHive/project-profile.yaml`, ...), call
+   `mark_phase_done("<phase-id>")` (shell:
+   `python3 -m hive.lib.kickoff_progress mark <phase-id>`). Never mark a phase
+   before its answers are persisted: a process killed in between must ask again,
+   not skip.
+3. **Retry rounds.** Mark the round-1 phase (`project-classification`, `1b`) done as
+   soon as its round-1 answers are persisted, even when a `-round-2` retry is still
+   needed. On a restart the round-1 Ask is then skipped, the step's validity check
+   runs against what is on disk (`project_type` still missing or invalid, or
+   `ship_target.kind: custom` with no `command`), and the `-round-2` Ask resolves
+   from its answered envelope. Mark `<phase>-round-2` done once the retried value is
+   persisted.
+4. **Values that live nowhere else.** `scenario-detect`'s answer (brownfield or
+   greenfield) is not persisted by any step, so record it with the mark:
+   `mark_phase_done("scenario-detect", "brownfield")` (shell:
+   `... mark scenario-detect brownfield`), and on a restart read it back with
+   `phase_result("scenario-detect")` (shell: `... result scenario-detect`) instead of
+   asking.
+
+A record left by a different run id is ignored and replaced on the first mark, so a
+real re-kickoff (a new run) still gets every preservation prompt. With no
+`HIVE_RUN_ID` set, nothing is recorded and nothing is skipped, which is the
+behaviour before this section existed. Interactive mode never uses this record.
+
 **Out of scope for this protocol:** Step 2B's greenfield **Product Discovery**
 (delegated to the analyst persona's Socratic conversation) is a multi-turn, free-form
 dialogue, not a discrete question/option prompt — it is not covered by the

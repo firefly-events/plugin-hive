@@ -18,13 +18,21 @@ route it through `hive/lib/question_gateway.py`'s `ask_or_emit()` (Python) or
 `headless-question-protocol`, story `hqp-3-kickoff-headless-integration`) for the
 phase-id table and the full protocol. Interactive behavior is unchanged.
 
+**Headless restarts (PANT-2120).** A headless driver re-invokes this skill with
+its original prompt after every answered envelope, so each process starts again
+from the top. Before each headless phase (and its guard), skip the step if
+`hive/lib/kickoff_progress.py`'s `is_phase_done("<phase-id>")` says this run
+(`HIVE_RUN_ID`) already finished it; after persisting a phase's answers, call
+`mark_phase_done("<phase-id>")`. Rules for retry rounds and `scenario-detect`:
+kickoff-protocol.md's "Run-scoped progress" section.
+
 For a fresh kickoff, include the metrics opt-in question before scenario-specific work:
 - Ask (headless: phase `1a`): `Enable metrics tracking?`
 - Keep the trade-off inline and short: opting in enables metric-driven meta-optimization later; opting out keeps metrics off and future meta runs fall back to qualitative/backlog-fallback mode.
 - Clearly label the opt-out consequence: `Consequence of opting out: metrics stay off. Meta work will use qualitative/backlog mode, and future metric-driven optimization features won't be available.`
 - State the companion future-facing clause: `Opting in is what would unlock metric-driven behavior for those future skills.`
 - Default to off. The user must actively choose yes.
-- Persist the answer to `hive/hive.config.yaml` at `metrics.enabled` using the kickoff protocol's existing config write pattern.
+- Persist the answer to the project-root `hive.config.yaml` (not the shipped `hive/hive.config.yaml` baseline) at `metrics.enabled` using the kickoff protocol's existing config write pattern.
 
 For every kickoff, populate project classification fields in `.pHive/project-profile.yaml`:
 
@@ -50,10 +58,10 @@ For every kickoff, make sure the project has a concrete ship target:
 - On re-kickoff, if `.pHive/project-profile.yaml` already has a valid `ship_target` block, show it and ask whether to keep or change it (headless: phase `1b`). If it is missing, add only that block without clobbering other profile fields.
 - For Hive itself, use `github-release` because this repo ships through GitHub releases.
 
-For a brownfield re-kickoff where `hive/hive.config.yaml` already has `metrics.enabled` set:
+For a brownfield re-kickoff where `hive.config.yaml` already has `metrics.enabled` set:
 - Read and show the existing `metrics.enabled` value before asking anything.
 - Ask whether the user wants to change that existing value, using change-prompt wording rather than the fresh opt-in question (headless: phase `1a`, same phase id as the fresh opt-in — the two paths are mutually exclusive).
-- If the user keeps the existing value, preserve it exactly and do not write `hive/hive.config.yaml`.
+- If the user keeps the existing value, preserve it exactly and do not write `hive.config.yaml`.
 - If the user explicitly changes it, write only the new value to `metrics.enabled` using the kickoff protocol's existing config write pattern.
 
 **Instructions:** Read `hive/references/kickoff-protocol.md` for the full protocol. Shared resources are in `hive/`.
