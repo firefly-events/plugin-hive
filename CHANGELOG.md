@@ -9,6 +9,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Fixed
+
+- **Headless kickoff no longer loops on its early phases (PANT-2120).** A driver that re-invokes `/hive:kickoff` with its original prompt after every answered envelope restarted at Step 1 each time and re-asked `1a`, `project-classification` and `1b` (fresh or as "change?"), so `2b-ii` was never reached. Kickoff now records finished headless phases in `.pHive/kickoff/progress.yaml`, keyed by the driver's `HIVE_RUN_ID` (`hive/lib/kickoff_progress.py` / `.js`), and skips them on a restart. A new run id still gets the re-kickoff preservation prompts; with no `HIVE_RUN_ID` nothing changes. Also fixes `skills/kickoff/SKILL.md` naming `hive/hive.config.yaml` where the protocol writes the project-root `hive.config.yaml`.
+
 ## [2.16.0] - 2026-07-22
 
 ### Version

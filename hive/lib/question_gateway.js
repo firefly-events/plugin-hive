@@ -124,7 +124,7 @@ export function envelopePath(skill, invocationId, baseDir) {
   return path.join(questionsDir(baseDir), `${slug(skill)}-${slug(invocationId)}.yaml`);
 }
 
-function writeYaml(filePath, data) {
+export function writeYaml(filePath, data) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const text = yaml
     ? (typeof yaml.dump === 'function' ? yaml.dump(data) : yaml.safeDump(data))
@@ -139,7 +139,7 @@ function writeYaml(filePath, data) {
  * conflation would let a caller write a duplicate envelope over a corrupted
  * one instead of surfacing the corruption.
  */
-function readYaml(filePath) {
+export function readYaml(filePath) {
   if (!fs.existsSync(filePath)) return null;
   const raw = fs.readFileSync(filePath, 'utf8');
   let loaded;
