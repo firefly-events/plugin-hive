@@ -29,13 +29,32 @@ def test_plan_workflow_validates_with_user_gate_nodes() -> None:
     assert set(graph.nodes["reconcile"].depends_on) == {"hv-gate", "so-gate"}
 
 
-def test_plan_workflow_spine_runs_clean_under_executor() -> None:
+def _write_plan_epic(epic_dir: Path) -> None:
+    """Write a minimal epic that passes the plan-epic output-validation gate."""
+    (epic_dir / "stories").mkdir(parents=True)
+    (epic_dir / "epic.yaml").write_text(
+        "name: spine-parity-fixture\nstories:\n  - id: s1\n", encoding="utf-8"
+    )
+    (epic_dir / "stories" / "s1.yaml").write_text(
+        "id: s1\n"
+        "title: fixture story\n"
+        "acceptance_criteria:\n  - fixture passes\n"
+        "steps:\n  - do the thing\n",
+        encoding="utf-8",
+    )
+
+
+def test_plan_workflow_spine_runs_clean_under_executor(tmp_path: Path) -> None:
+    # The gate reads a real epic from disk; use a fixture rather than a repo
+    # epic dir that release syncs can remove.
+    epic_dir = tmp_path / "plan-dag-cutover"
+    _write_plan_epic(epic_dir)
     stub = StubAgentSpawn(
         canned_outputs={
             "research": {"research_brief": "research"},
             "design": {"design_discussion": "design"},
             "author": {
-                "epic_dir": ".pHive/epics/plan-dag-cutover",
+                "epic_dir": str(epic_dir),
                 "commit_sha": "",
                 "branch": "",
                 "repo": "",
