@@ -232,7 +232,7 @@ describe('verify-dispatch-parity CI checker', () => {
     expect(exitCode).toBe(0);
   });
 
-  it('script output contains "dispatch-parity.md: <N> paths verified"', () => {
+  it('script output contains "dispatch-parity.md: <N> skill paths + <M> manifest path(s) verified"', () => {
     let stdout = '';
     try {
       stdout = execSync(`node ${JSON.stringify(CHECKER_PATH)} --no-bump`, {
@@ -243,7 +243,7 @@ describe('verify-dispatch-parity CI checker', () => {
     } catch (err) {
       stdout = err.stdout ?? '';
     }
-    expect(stdout).toMatch(/dispatch-parity\.md: \d+ paths verified/);
+    expect(stdout).toMatch(/dispatch-parity\.md: \d+ skill paths \+ \d+ manifest path\(s\) verified/);
   });
 
   it('HIVE_PLANNING_MODE=hive-dag has zero effect on /execute dispatch parity', () => {
@@ -261,7 +261,7 @@ describe('verify-dispatch-parity CI checker', () => {
     } catch (err) {
       throw new Error(err.stderr || err.message);
     }
-    expect(stdout).toMatch(/dispatch-parity\.md: \d+ paths verified/);
+    expect(stdout).toMatch(/dispatch-parity\.md: \d+ skill paths \+ \d+ manifest path\(s\) verified/);
   });
 });
 
