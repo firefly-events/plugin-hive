@@ -7,7 +7,7 @@ description: Choose and implement named UI transitions, scroll effects and 3D il
 
 Start with the task the visitor is trying to complete. Pick one effect for that change. Keep the final value in the document and animate decoration inside a reserved box. Never delay a real action until an animation ends.
 
-Open [React examples](assets/effects.jsx) by export name and pair them with [styles](assets/effects.css). The first ten take an active boolean. The last five take progress from 0 to 1. See [the gallery](assets/main.jsx) for replay, gestures and scroll mapping.
+Open [React examples](assets/effects.jsx) by export name and pair them with [styles](assets/effects.css). Wrap the first ten in .mv and toggle its .on class and the active prop together. The last five take progress from 0 to 1. See [the gallery](assets/main.jsx) for replay, gestures and scroll mapping.
 
 | Effect | Use when | Reduced motion | Export |
 |---|---|---|---|

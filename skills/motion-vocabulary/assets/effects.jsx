@@ -9,7 +9,7 @@ export function ThemeWipe({active}) {
 
 export function Odometer({value=482}) {
   return <strong className="mv-number">{[...String(value)].map((c,i) =>
-    /\d/.test(c) ? <span key={i}><i aria-hidden="true">{items(+c, n => <b key={n}>{n}</b>)}</i>{c}</span> : c)}</strong>
+    /\d/.test(c) ? <span key={i} style={{"--travel":Number(c)*100+"%"}}><i aria-hidden="true">{items(+c, n => <b key={n}>{n}</b>)}</i>{c}</span> : c)}</strong>
 }
 
 export function Decode({text='SIGNAL'}) {

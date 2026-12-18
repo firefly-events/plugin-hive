@@ -1,0 +1,73 @@
+.mv {
+  --accent: #304dd4;
+  --paper: #fffdf8;
+  --warm: #fc895e;
+  height: 210px;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  color: var(--accent);
+  font: 600 15px system-ui, sans-serif;
+  isolation: isolate;
+}
+.mv :is(b,span,i) { transition: transform .42s cubic-bezier(.2,.8,.2,1), box-shadow .3s, clip-path .6s, filter .3s; font-style: normal }
+.mv-theme { position: relative; width: 80%; height: 70%; border-radius: 16px; overflow: hidden }
+.mv-theme > * { position: absolute; inset: 0; display: grid; place-items: center; background: var(--paper) }
+.mv-theme b + b { color: white; background: #152148; clip-path: circle(0 at 24px 24px) }
+.mv.on .mv-theme b + b { clip-path: circle(150% at 24px 24px) }
+.mv-theme i { inset: 8px auto auto 8px; width: 32px; height: 32px; border-radius: 50%; background: var(--warm); color: #152148 }
+.mv-number, .mv-decode { display: flex; font: bold 64px/1 monospace }
+.mv-number span { position: relative; overflow: hidden }
+.mv-number i { position: absolute; bottom: 100%; left: 0 }
+.mv-number b { display: block }
+.mv-decode { font-size: 42px; white-space: pre }
+.mv-decode span { position: relative }
+.mv-decode i { position: absolute; inset: 0; visibility: hidden; color: var(--accent) }
+.mv-list { width: min(76%,210px); display: grid; gap: 6px }
+.mv-list b, .mv-swipe > * { background: var(--paper); padding: 11px 16px; border-radius: 9px; position: relative }
+.mv-list b:nth-child(2), .mv-swipe span { background: var(--accent); color: white }
+.mv.on .mv-lift b:first-child { transform: translateY(-12px) }
+.mv.on .mv-lift b:last-child { transform: translateY(12px) }
+.mv.on .mv-lift b:nth-child(2) { transform: rotate(-4deg) scale(1.06); box-shadow: 0 10px 16px #15214835; z-index: 1 }
+.mv-fan, .mv-layers, .mv-spiral { display: grid; place-items: center }
+.mv-fan b, .mv-layers b, .mv-spiral b { grid-area: 1/1; background: var(--accent); color: white; display: grid; place-items: center }
+.mv-fan b { width: 52px; height: 52px; border-radius: 50%; border: 3px solid white; transform: translateX(calc(15px * var(--x))) }
+.mv.on .mv-fan b { transform: translateX(calc(56px * var(--x))) rotate(calc(10deg * var(--x))) }
+.mv-toasts b:first-child { transform: translateY(33px) scale(.85) }
+.mv-toasts b:last-child { transform: translateY(-33px) scale(.85); z-index: -1 }
+.mv.on .mv-toasts b { transform: none }
+.mv-swipe { display: grid; width: min(84%,250px); overflow: hidden; border-radius: 9px }
+.mv-swipe > * { grid-area: 1/1 }
+.mv-swipe b { text-align: right }
+.mv.on .mv-swipe span { transform: translateX(-96px) }
+.mv-check { width: 90px }
+.mv-check path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .48s }
+.mv.on .mv-check path { stroke-dashoffset: 0 }
+.mv-depth { display: flex; gap: 6px; width: 88%; justify-content: center }
+.mv-depth b { width: 30%; height: 110px; display: grid; place-items: center; background: var(--accent); color: white; font: bold 34px Georgia; border-radius: 10px }
+.mv.on .mv-depth b:nth-child(2) { outline: 3px solid var(--accent); outline-offset: 2px }
+.mv.on .mv-delete b:nth-child(2) { transform: scaleY(0) }
+.mv.on .mv-delete b:last-child { transform: translateY(calc(-100% - 6px)) }
+.mv-layers b { width: 108px; height: 108px; border-radius: 14%; box-shadow: 5px 5px #152148 }
+.mv-spiral { perspective: 640px }
+.mv-spiral b { width: 34px; height: 44px; border-radius: 5px }
+.mv :is(.mv-spiral,.mv-layers) b { transition: none }
+.mv :is(.mv-fan,.mv-depth,.mv-layers,.mv-spiral) b:nth-child(even) { background: var(--warm); color: #152148 }
+.mv-ascii { font: bold 10px/1 monospace; margin: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  .mv.on .mv-number span { animation: mv-roll .72s cubic-bezier(.2,.8,.2,1) }
+  .mv.on .mv-decode span { animation: mv-hide .35s backwards }
+  .mv.on .mv-decode i { animation: mv-flip .35s steps(3) backwards }
+  .mv.on .mv-depth b:not(:nth-child(2)) { transform: scale(.76); filter: blur(1.5px) }
+}
+@keyframes mv-roll { from { transform: translateY(var(--travel)) } }
+@keyframes mv-hide { 0%,99% { color: transparent } }
+@keyframes mv-flip {
+  0%,99% { visibility: visible }
+  30% { transform: rotate(90deg) }
+  65% { transform: rotate(180deg) scaleX(.5) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv *, .mv *::before { transition: none }
+  .mv.on .mv-lift b:nth-child(n) { transform: none }
+}
