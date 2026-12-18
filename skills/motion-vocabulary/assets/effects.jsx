@@ -14,7 +14,7 @@ export function Odometer({value=482}) {
 
 export function Decode({text='SIGNAL'}) {
   return <strong className="mv-decode">{[...text].map((c,i) =>
-    <span key={i} style={{animationDelay:i*55+'ms'}}>{c}<i aria-hidden="true" style={{animationDelay:i*55+'ms'}}>#</i></span>)}</strong>
+    <span key={i} style={{animationDelay:i*55+'ms'}}>{c}<i aria-hidden="true" style={{animationDelay:i*55+'ms'}}>{"#X7%Q3"[i%6]}</i></span>)}</strong>
 }
 
 export function Lift() {

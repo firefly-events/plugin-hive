@@ -68,6 +68,6 @@
   65% { transform: rotate(180deg) scaleX(.5) }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mv *, .mv *::before { transition: none }
+  .mv *, .mv *::before { transition: none !important }
   .mv.on .mv-lift b:nth-child(n) { transform: none }
 }

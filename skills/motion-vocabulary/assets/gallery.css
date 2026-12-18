@@ -16,3 +16,9 @@ button { background: #172341; color: white; border: none; border-radius: 24px; p
 button:disabled { background: transparent; color: inherit; cursor: default }
 input { min-width: 0; accent-color: #304dd4 }
 :focus-visible { outline: 3px solid #304dd4; outline-offset: 3px }
+
+.hint { display: grid }
+.hint span { grid-area: 1/1 }
+footer button { min-width: 148px }
+input + button { min-width: 82px }
+button[aria-pressed=true] { background: #304dd4; box-shadow: inset 0 0 0 3px #172341 }

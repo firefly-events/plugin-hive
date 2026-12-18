@@ -67,11 +67,16 @@ function Study({study:[name,Effect,label],index,still}) {
     <footer>{label ? <button aria-pressed={replay?undefined:active} onClick={()=>{
       if (replay) setRun(run+1)
       setActive(replay || !active)
-    }}>{replay?label:active?'Reset':label}</button> : still ? <span>Still view</span> : <>
+    }}>{label}</button> : still ? <span>Still view</span> : <>
       <input aria-label={name+' progress'} type="range" value={progress} onChange={e=>setManual(+e.target.value)}/>
       <button disabled={manual===null} onClick={()=>setManual(null)}>Scroll</button>
     </>}</footer>
   </article>
+}
+
+function Hint({still,quiet,children}) {
+  return <p className="hint"><span style={{visibility:still?'hidden':'visible'}}>{children}</span>
+    <span style={{visibility:still?'visible':'hidden'}}>{quiet}</span></p>
 }
 
 function Gallery() {
@@ -84,11 +89,11 @@ function Gallery() {
   return <main>
     <small>FIELD GUIDE　 /　 01—15</small>
     <h1>Motion <em>vocabulary</em></h1>
-    <p>{still?'Reduced motion is on. Controls switch between still states.':'Try each transition. Hold the list to lift a row or swipe left to reveal an action.'}</p>
+    <Hint still={still} quiet="Reduced motion is on. Controls switch between still states.">Try each transition. Hold the list to lift a row or swipe left to reveal an action.</Hint>
     {['Interface transitions','Scroll & spatial effects'].map((title,group)=>
       <section key={title}>
         <h2>{title}</h2>
-        {group===1 && <p>{still?'Showing the finished compositions.':'Scroll to explore, or drag a slider. Select Scroll to follow the page again.'}</p>}
+        {group===1 && <Hint still={still} quiet="Showing the finished compositions.">Scroll to explore, or drag a slider. Select Scroll to follow the page again.</Hint>}
         <div className="grid">{studies.map((study,index)=>Number(index>=10)===group &&
           <Study key={study[0]} {...{study,index,still}}/>)}</div>
       </section>)}
