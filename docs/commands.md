@@ -52,6 +52,6 @@ Then set `execution.mode` in `hive.config.yaml` so `/plugin-hive:execute` uses t
 
 ## Testing
 
-`/plugin-hive:test` writes and runs tests with Playwright (web) or Maestro (mobile).
+`/plugin-hive:test` writes and runs tests with your test framework, such as Playwright, Maestro, pytest or Jest.
 
 It can also test by looking at the screen: a model finds the button in a screenshot and a real click lands there. That needs [SimMan](https://github.com/firefly-events/simman), a separate tool, and works for web pages only. Turn it on with `HIVE_TEST_MODE=actual`, or `test.mode: actual` in `hive.config.yaml`. Without SimMan, the result is "inconclusive".

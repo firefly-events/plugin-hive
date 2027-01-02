@@ -22,7 +22,7 @@ That reframe matters for maintenance:
 
 ## Execution Model
 
-The multica-substrate-adoption epic changed the default execution path without
+The multica-substrate-adoption epic added an optional execution path without
 changing the planning and review posture.
 
 `/plugin-hive:plan` still runs interactively on the user's laptop. The planning team
@@ -70,8 +70,9 @@ The two human gates are load-bearing:
 
 The migration moment for this model is the multica-substrate-adoption epic.
 Earlier releases framed Sandcastle and GitHub Actions as the primary autonomous
-execution path. Since 2.6.0, Multica is the supported way to
+execution path. Since 2.7.0, Multica is the supported way to
 run agents outside your session. It is still optional and off by default.
+This repo's own config turns it on.
 
 ### Multica execute mode (v1)
 
