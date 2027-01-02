@@ -142,7 +142,9 @@ test('item 1: inside a hive project hooks still work and write to its state dir'
     fs.mkdirSync(path.dirname(story), { recursive: true });
     fs.writeFileSync(story, 'id: s\nstatus: in_progress\n');
     const transcript = path.join(sb.bin, 'session.jsonl');
-    fs.writeFileSync(transcript, '{"timestamp":"2026-01-01T00:00:00Z"}\n');
+    fs.writeFileSync(transcript, `${JSON.stringify({ type: 'assistant', message: { content: [
+      { type: 'tool_use', name: 'Edit', input: { file_path: story, new_string: 'status: in_progress' } },
+    ] } })}\n`);
     // Hook process started in HOME, project elsewhere.
     const payload = { session_id: 'x', transcript_path: transcript };
     const result = runHook('stop-interrupt-capture.sh', payload, sb.env, sb.home);

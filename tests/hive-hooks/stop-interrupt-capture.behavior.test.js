@@ -38,13 +38,17 @@ function project(t, { config = 'paths:\n  state_dir: .pHive\n', stateDir = '.pHi
     write(`epics/${epic}/stories/${id}.yaml`, `id: ${id}\ntitle: T\nstatus: ${status}\nsteps:\n  - id: implement\n  - id: integrate\n`);
   const marker = (step, status) =>
     write(`episodes/e1/s1/${step}.yaml`, `step_id: ${step}\nstatus: ${status}\n`);
-  const session = (id, startedAt = new Date(Date.now() - 60_000)) => {
+  // A session's transcript. By default it is the one that started story e1/s1.
+  const startsStory = { name: 'Edit', input: { file_path: path.join(state, 'epics/e1/stories/s1.yaml'), old_string: 'status: pending', new_string: 'status: in_progress' } };
+  const session = (id, toolUses = [startsStory]) => {
     const transcript = path.join(root, `${id}.jsonl`);
-    fs.writeFileSync(transcript, `{"type":"mode"}\n{"type":"user","timestamp":"${startedAt.toISOString()}"}\n`);
+    const lines = [{ type: 'mode' }, { type: 'user', message: { content: 'go' } },
+      ...toolUses.map((use) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', ...use }] } }))];
+    fs.writeFileSync(transcript, `${lines.map((l) => JSON.stringify(l)).join('\n')}\nnot json\n`);
     return { session_id: id, transcript_path: transcript };
   };
-  const stop = (payload) => {
-    const r = spawnSync('bash', [HOOK], { input: JSON.stringify(payload), encoding: 'utf8', cwd: dir, env, timeout: 20000 });
+  const stop = (payload, from = dir) => {
+    const r = spawnSync('bash', [HOOK], { input: JSON.stringify(payload), encoding: 'utf8', cwd: from, env: { ...env, CLAUDE_PROJECT_DIR: from }, timeout: 20000 });
     assert.equal(r.status, 0, r.stderr);
     return r;
   };
@@ -110,16 +114,67 @@ test('the record goes away when the same session finishes the story', (t) => {
   assert.deepEqual(p.records(), []);
 });
 
-test('another session leaves the record of an interrupted one alone and adds none', (t) => {
+test('an idle second session does not record a story another session is running', (t) => {
   const p = project(t);
   const file = p.story('in_progress');
+  const looks = [
+    { name: 'Read', input: { file_path: file } },
+    { name: 'Bash', input: { command: `cat ${file}` } },
+    { name: 'Edit', input: { file_path: file, old_string: 'title: T', new_string: 'title: Better' } },
+    { name: 'Edit', input: { file_path: file.replace('s1.yaml', 's11.yaml'), new_string: 'status: in_progress' } },
+    { name: 'Bash', input: { command: 'sed -i s/pending/in_progress/ .pHive/epics/e1/stories/s1-b.yaml' } },
+  ];
+  p.stop(p.session('b', looks));
+  assert.deepEqual(p.records(), []);
   p.stop(p.session('a'));
-  const old = new Date(Date.now() - 3_600_000);
-  fs.utimesSync(file, old, old);
-  p.stop(p.session('b'));
+  p.stop(p.session('b', looks));
   const found = p.records();
   assert.equal(found.length, 1);
   assert.match(found[0], /^session_id: "a"$/m);
+});
+
+test('a story started from a shell command is recorded too', (t) => {
+  const p = project(t);
+  p.story('in_progress');
+  p.stop(p.session('a', [{ name: 'Bash', input: { command: 'for s in s1 s2; do sed -i "s/^status: .*/status: in_progress/" .pHive/epics/e1/stories/$s.yaml; done' } }]));
+  assert.equal(p.records().length, 1);
+});
+
+test('once the story has ended, any session clears the record', (t) => {
+  for (const end of [(p) => p.story('complete'), (p) => p.marker('integrate', 'completed'), (p) => fs.rmSync(path.join(p.state, 'epics/e1/stories/s1.yaml'))]) {
+    const p = project(t);
+    p.story('in_progress');
+    p.stop(p.session('a'));
+    const notOurs = p.write('interrupts/notes.yaml', 'active_epic: "e1"\nactive_story: "s1"\n');
+    assert.equal(p.records().length, 2);
+    end(p);
+    p.stop(p.session('b', []));
+    assert.deepEqual(fs.readdirSync(path.join(p.state, 'interrupts')), ['notes.yaml']);
+    assert.ok(fs.existsSync(notOurs));
+  }
+});
+
+test('a session started in a subfolder records in the project, up to the Git root', (t) => {
+  const p = project(t);
+  const sub = path.join(p.dir, 'packages', 'app');
+  fs.mkdirSync(sub, { recursive: true });
+  p.story('in_progress');
+  p.stop(p.session('a'), sub);
+  assert.deepEqual(p.records(), [], 'not a Git repository: no looking upwards');
+  fs.mkdirSync(path.join(p.dir, '.git'));
+  p.stop(p.session('a'), sub);
+  assert.equal(p.records().length, 1);
+  assert.deepEqual(fs.readdirSync(sub), []);
+});
+
+test('a repository inside a Hive project is not that project', (t) => {
+  const p = project(t);
+  const inner = path.join(p.dir, 'vendor', 'other');
+  fs.mkdirSync(path.join(inner, '.git'), { recursive: true });
+  fs.mkdirSync(path.join(p.dir, '.git'));
+  p.story('in_progress');
+  p.stop(p.session('a'), inner);
+  assert.deepEqual(p.records(), []);
 });
 
 test('agents still running in the background are not an interruption', (t) => {
@@ -129,7 +184,7 @@ test('agents still running in the background are not an interruption', (t) => {
   assert.deepEqual(p.records(), []);
 });
 
-test('no readable session start, or an empty payload: nothing is written', (t) => {
+test('no readable transcript, or an empty payload: nothing is written', (t) => {
   const p = project(t);
   p.story('in_progress');
   p.stop({});
