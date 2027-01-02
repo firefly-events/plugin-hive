@@ -145,6 +145,12 @@ See `hive/references/team-config-schema.md` for the full field reference.
 
 ---
 
+## Running Your Checkout
+
+To try your changes, start Claude Code with `claude --plugin-dir <checkout>`. The bundled MCP servers start from `${CLAUDE_PLUGIN_ROOT}`, which Claude Code sets only for a loaded plugin, so opening the checkout as a plain project leaves them failed.
+
+---
+
 ## Branch Conventions
 
 ```

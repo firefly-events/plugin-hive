@@ -90,7 +90,7 @@ A bigger feature will cost more. [Full table, and what went wrong](examples/link
 - **It also writes in projects where you never ran `kickoff`.** While the plugin is on, each turn leaves a small file in `.pHive/interrupts/` that says `forced_stop`, even when nothing was interrupted. That's a bug.
 - **It keeps notes outside your repo**, in `~/.claude/hive/`, shared by your projects.
 - **No usage data goes to us.** We found no code that sends any, and the optional metrics stay in `.pHive/metrics/`. Your code goes to Anthropic, as it always does with Claude Code.
-- **Two bundled tool servers don't start yet**, for images and for Multica ([#344](https://github.com/firefly-events/plugin-hive/issues/344)). The four commands above don't need them.
+- **Two bundled tool servers need Node.js**, for images and for Multica. Claude Code from the native installer brings no Node; without `node` on your `PATH` both show as failed. The four commands above don't need them. The Multica server lists no tools until [Multica is set up](docs/multica.md).
 
 ## Remove it
 

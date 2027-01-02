@@ -20,7 +20,7 @@ The [README](../README.md) covers the four you need first.
 - `/plugin-hive:design-review` — critique designs or implementations
 - `/plugin-hive:polish-audit` — motion/delight opportunities after UI audit
 - `/plugin-hive:visual-qa` — compare implementation against design briefs
-- `/plugin-hive:logo-exploration` — generate logo directions and contact sheets. Needs an OpenAI key, and its image server doesn't start outside this repo yet ([#344](https://github.com/firefly-events/plugin-hive/issues/344))
+- `/plugin-hive:logo-exploration` — generate logo directions and contact sheets. Needs an OpenAI key, and its image server needs Node.js on your `PATH`
 
 **Marketing** _(consumer projects only — not invoked for Hive's own internal work)_
 - `/plugin-hive:marketing-campaign` — changelog-driven launch campaign: marketing-strategist derives a campaign brief from what shipped, marketing-copywriter produces copy, ad-creative produces visual concepts and image-gen prompts

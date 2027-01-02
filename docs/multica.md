@@ -38,6 +38,6 @@ We read this from the code and checked which mode it picks. We didn't run Multic
 3. Run `/plugin-hive:multica-init` once per project. It links the project's Git address to the workspace. Without it, agents have nowhere to commit.
 4. Claude agents can't sign in when the machine has no open desktop session. Send those steps to Codex agents with `agent_backends` in `hive.config.yaml`.
 
-Hive's Multica tools don't start outside this repo yet ([#344](https://github.com/firefly-events/plugin-hive/issues/344)).
+Hive's Multica tools need Node.js on your `PATH`. Until step 2 is done, the `hermes-multica` server connects but lists no tools.
 
 More: [which mode does what](../hive/references/dispatch-parity.md)
