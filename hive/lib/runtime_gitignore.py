@@ -11,6 +11,7 @@ Usage, from the project root: runtime_gitignore.py
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -23,6 +24,7 @@ STATE_ENTRIES = (
     "session-effort.txt",
     "agent-complete/",
     "metrics/events/",
+    "metrics/.skill-markers/",
     "dag-outputs/",
     "runs/",
 )
@@ -38,7 +40,8 @@ def entries(project: Path) -> list[str]:
         relative = state_dir.relative_to(project.resolve()).as_posix()
     except ValueError:
         return found  # outside the project: nothing for its .gitignore to do
-    prefix = "/" if relative == "." else f"/{relative}/"
+    literal = re.sub(r"([\\*?\[\]])", r"\\\1", relative)
+    prefix = "/" if relative == "." else f"/{literal}/"
     return [f"{prefix}{entry}" for entry in STATE_ENTRIES] + found
 
 
