@@ -49,6 +49,7 @@ planning skill and team-lead guidance, not in this schema.
 | `test_scenario`      | optional    | pointer into `.pHive/test-scenarios/` — see §7 |
 | `terminal_handoff`   | optional    | post-integrate dispatch config — see §8    |
 | `manual_verdict`     | optional    | simulated-manual test result — see §9      |
+| `no_change_expected` | optional    | text: why this story changes nothing Git can show (for example, it only edits ignored files or `.pHive/`). Lets local `/execute` runs pass the change check — see [`gate-code.md`](../workflows/step-files/execute/gate-code.md) |
 
 Authors must not invent new top-level keys to carry metric-shaped
 information. Anything metric-related goes inside `metric:`.

@@ -13,8 +13,10 @@ caller supplies that. This module is that caller, made reusable so every skill
 
 Binding selection honours (in precedence order):
   1. explicit ``binding`` arg
-  2. ``HIVE_EXECUTION_MODE`` env var
-  3. ``{flow}.mode`` knob in root ``hive.config.yaml`` (s14 — config unification)
+  2. ``HIVE_EXECUTION_MODE`` env var (``HIVE_EXECUTE_MODE``, the old name, still
+     works for the execution flow)
+  3. ``{flow}.mode`` knob in root ``hive.config.yaml``, then in
+     ``.pHive/hive.config.yaml`` (s14 — config unification)
   4. default ``"local"``
 
 ``flow`` is ``"planning"`` for the plan flow and ``"execution"`` for
@@ -30,19 +32,26 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import yaml
 
 from hive.lib.dag_executor.graph import NodeType
 
+_log = logging.getLogger(__name__)
 
 # Binding registry. s6-multica-spawn calls register_binding("multica", factory)
 # so this module never imports the Node bridge directly (keeps the Python<-Node
 # seam contained behind the binding).
 _BINDING_FACTORIES: dict[str, Callable[..., Any]] = {}
+
+# ``execution.mode`` is shared with execute-dispatch (hive/lib/mode-resolver.mjs).
+# These values choose how a session runs its own agents; here they mean local.
+_LOCAL_MODES = frozenset({"local", "", "default", "auto", "sequential", "team"})
 
 
 def register_binding(name: str, factory: Callable[..., Any]) -> None:
@@ -57,12 +66,14 @@ def _read_mode_knob(
 ) -> str | None:
     """Read ``{flow}.mode`` from the root ``hive.config.yaml`` (s14 AC1).
 
-    Checks the consumer-override config first (``.pHive/hive.config.yaml``),
-    then the shipped baseline (``hive/hive.config.yaml``). Returns the raw mode
+    Checks the project's root ``hive.config.yaml`` first (the file
+    execute-dispatch and the docs use), then ``.pHive/hive.config.yaml`` (the
+    only one read before #363), then the shipped baseline. Returns the raw mode
     string (e.g. ``"multica"``) or ``None`` if the key is absent or unreadable.
     """
     root = Path(repo_root) if repo_root is not None else Path.cwd()
     candidates = (
+        root / "hive.config.yaml",
         root / ".pHive" / "hive.config.yaml",
         root / "hive" / "hive.config.yaml",
     )
@@ -92,8 +103,9 @@ def resolve_spawn_binding(
 ) -> tuple[str, Any]:
     """Resolve the AgentSpawn binding.
 
-    Precedence: explicit ``binding`` arg > ``HIVE_EXECUTION_MODE`` env >
-    ``{flow}.mode`` config knob > ``"local"``.
+    Precedence: explicit ``binding`` arg > ``HIVE_EXECUTION_MODE`` env (or the
+    old ``HIVE_EXECUTE_MODE``, execution flow only) > ``{flow}.mode`` config
+    knob > ``"local"``.
 
     ``flow`` is ``"planning"`` for the plan flow and ``"execution"`` for
     execute/test/review. This is the single shared resolver for all four
@@ -103,6 +115,11 @@ def resolve_spawn_binding(
     LocalAgentSpawn (s1). A name registered via ``register_binding`` is
     instantiated from its factory. ``multica`` falls through to
     ``MulticaAgentSpawn`` (registered by s6-multica-spawn).
+
+    The setting is shared with other parts of Hive, so the environment or a config
+    file may hold a value this runner does not own (``sandcastle``,
+    ``cc-workflows``, a typo). That means local here, with a warning. Only an
+    unknown explicit ``binding`` raises ``ValueError``.
     """
     env = env if env is not None else dict(os.environ)
     # C4: per-flow env var takes precedence over the global HIVE_EXECUTION_MODE.
@@ -112,14 +129,15 @@ def resolve_spawn_binding(
         binding
         or env.get(per_flow_var)
         or env.get("HIVE_EXECUTION_MODE")
+        or (env.get("HIVE_EXECUTE_MODE") if flow == "execution" else None)
         or _read_mode_knob(repo_root, flow=flow)
         or "local"
     ).strip().lower()
 
-    if name in ("local", "", "default"):
+    if name in _LOCAL_MODES:
         from hive.lib.dag_executor.executor import LocalAgentSpawn
 
-        return "local", LocalAgentSpawn()
+        return "local", LocalAgentSpawn(repo_root=repo_root)
 
     if name in _BINDING_FACTORIES:
         return name, _BINDING_FACTORIES[name](repo_root=repo_root)
@@ -128,6 +146,17 @@ def resolve_spawn_binding(
         from hive.lib.dag_executor.executor import MulticaAgentSpawn
 
         return "multica", MulticaAgentSpawn(repo_root=repo_root)
+
+    if not binding:
+        _log.warning(
+            "%s mode %r is not one the graph runner provides; running local agents "
+            "directly on this machine. The graph runner knows: local, multica.",
+            flow,
+            name,
+        )
+        from hive.lib.dag_executor.executor import LocalAgentSpawn
+
+        return "local", LocalAgentSpawn(repo_root=repo_root)
 
     raise ValueError(
         f"unknown spawn binding {name!r} "
@@ -183,6 +212,31 @@ def assemble_dispatcher(
     # cwd and fails even though reconcile materialised the epic (#19).
     dispatcher.register(NodeType.GATE, GateHandler(repo_root=repo_root).handle)
     return dispatcher
+
+
+@contextmanager
+def _whole_run_claim(spawn: Any, graph: Any) -> Iterator[None]:
+    """Keep other local implement runs out of this checkout until the run ends.
+
+    Only for graphs whose steps are checked with ``tree_changed``: while one story's
+    agent writes, another story's idle agent would look busy (#361).
+    """
+    from hive.lib.dag_executor.executor import LocalAgentSpawn
+    from hive.lib.dag_executor.executor.tree_state import claim_folder
+
+    if not isinstance(spawn, LocalAgentSpawn) or not any(
+        getattr(output, "name", None) == "tree_changed"
+        for node in graph.nodes.values()
+        for output in node.outputs or []
+    ):
+        yield
+        return
+    with claim_folder(spawn.work_root):
+        spawn.folder_claimed = True
+        try:
+            yield
+        finally:
+            spawn.folder_claimed = False
 
 
 def run(
@@ -245,13 +299,14 @@ def run(
     effective_run_id = run_id or make_run_id(graph.workflow_name)
 
     try:
-        outputs = run_workflow(
-            wf_path,
-            dispatcher,
-            run_id=effective_run_id,
-            run_state_path=run_state_path,
-            context=context,
-        )
+        with _whole_run_claim(spawn, graph):
+            outputs = run_workflow(
+                wf_path,
+                dispatcher,
+                run_id=effective_run_id,
+                run_state_path=run_state_path,
+                context=context,
+            )
     except Exception:
         if episode_hook is not None:
             try:

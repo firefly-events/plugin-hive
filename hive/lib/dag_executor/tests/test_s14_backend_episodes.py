@@ -89,8 +89,8 @@ def _dispatcher(handler) -> Dispatcher:
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-def test_resolver_defaults_to_local():
-    name, spawn = resolve_spawn_binding(env={})
+def test_resolver_defaults_to_local(tmp_path):
+    name, spawn = resolve_spawn_binding(env={}, repo_root=tmp_path)
     assert name == "local"
     from hive.lib.dag_executor.executor import LocalAgentSpawn
 

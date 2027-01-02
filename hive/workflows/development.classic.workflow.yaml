@@ -155,6 +155,9 @@ steps:
     outputs:
       - name: implementation
         type: string
+      # Set by the runner in local mode, from Git. Never by the agent. (#361)
+      - name: tree_changed
+        type: json
     optional: false
     timeout_ms: 600000
 
@@ -188,6 +191,9 @@ steps:
     outputs:
       - name: implementation
         type: string
+      # Set by the runner in local mode, from Git. Never by the agent. (#361)
+      - name: tree_changed
+        type: json
     optional: false
     timeout_ms: 600000
 
@@ -379,6 +385,17 @@ steps:
         source: step_output
         step_id: test
         output_name: test_artifacts
+      # Local runs only: did this step really change the repository? (#361)
+      - name: backend_tree_changed
+        source: step_output
+        step_id: backend-implement
+        output_name: tree_changed
+        optional: true
+      - name: frontend_tree_changed
+        source: step_output
+        step_id: frontend-implement
+        output_name: tree_changed
+        optional: true
     outputs:
       - name: gate_passed
         type: json

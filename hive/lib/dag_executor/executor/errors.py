@@ -28,6 +28,10 @@ class AgentHandlerError(HandlerError):
     """The agent handler failed to invoke the agent-spawn chain."""
 
 
+class FolderBusyError(AgentHandlerError):
+    """Another local run is already implementing in the same checkout."""
+
+
 class ScriptHandlerError(HandlerError):
     """Script handler subprocess failed or exceeded its timeout."""
 

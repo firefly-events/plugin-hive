@@ -15,7 +15,7 @@ Call this skill once at the single `/execute` dispatch point where the caller ha
 
 **Outputs:** `mode_decision` enum `sessions | team | team-cmux | sequential | sandcastle | multica | cc-workflows`; `mode_reason` as a one-line string explaining the selected mode; `runner_path` enum `hive-dag | orchestrator-narrated`; `runner_reason` as a one-line string explaining the selected runner path; `field_sources` map covering `sessions_enabled`, `parallel_teams`, `terminal_mux`, `executor`, `execution_mode`, and `execution_runtime` so callers can attribute every resolution; `field_sources.execution_runtime.epic_override` as a `<path>` traceability field when a per-epic disposition file overrode the auto heuristic, otherwise `null`; and `gate_violations[]` — a list of `{story_id, reason}` records emitted by Step 1.5 when the parallel-dispatch gate refuses fan-out. `gate_violations[]` is `[]` on healthy runs and on any `mode_decision` other than `team | team-cmux | sessions | sandcastle | multica | cc-workflows`.
 
-`field_sources.execution_mode` tracks the source of an explicit override (sandcastle or multica): `env` when `HIVE_EXECUTION_MODE={sandcastle|multica}` wins, `config` when `execution.mode: {sandcastle|multica}` from root `hive.config.yaml` wins, `default` when neither env nor config selects an override (fall-through to the standard mode resolution chain). Its precedence chain is `env > root config > shipped baseline > skill override > default`; current shipped baseline and skill override layers are traceability slots for downstream resolver stories and fall through when absent. Unlike the four existing fields, `execution_mode=default` does NOT trigger the loud "fell to defaults" warning — default is the normal case for non-override runs. The `execution_mode={source}` token is always appended to the telemetry line regardless of source.
+`field_sources.execution_mode` tracks the source of an explicit override (sandcastle or multica): `env` when `HIVE_EXECUTION_MODE={sandcastle|multica}` wins, `config` when `execution.mode: {sandcastle|multica}` from root `hive.config.yaml` (or, when that has none, `.pHive/hive.config.yaml`) wins, `default` when neither env nor config selects an override (fall-through to the standard mode resolution chain). Its precedence chain is `env > root config > shipped baseline > skill override > default`; current shipped baseline and skill override layers are traceability slots for downstream resolver stories and fall through when absent. Unlike the four existing fields, `execution_mode=default` does NOT trigger the loud "fell to defaults" warning — default is the normal case for non-override runs. The `execution_mode={source}` token is always appended to the telemetry line regardless of source.
 
 `field_sources.execution_runtime` tracks the source of the runtime disposition used by the mode resolver. Its precedence chain is `env > root config > shipped baseline > skill override > default`, with `default` resolving to `auto` when no higher layer selects an explicit runtime. `field_sources.execution_runtime.epic_override` is a `<path>` traceability field that records which `.pHive/cycle-state/<epic-id>.yaml` per-epic disposition file overrode the auto heuristic; it is `null` when no per-epic override was applied.
 
@@ -66,11 +66,13 @@ For `execution_mode` and `execution_runtime`, record the expanded source chain a
   - config path: consumer config `executor: hive-dag` with `executor_default` truthy → `hive-dag`, source `config`
   - default: `orchestrator-narrated`, source `default`
 - `execution_mode`:
-  - Resolved via `hive/lib/mode-resolver.mjs` — call `resolveMode('HIVE_EXECUTE_MODE', ctx)` where `ctx` is built from the current environment and root config.
-  - Call contract: `const { decision, sources } = resolveMode('HIVE_EXECUTE_MODE', { env, rootConfig, shippedBaseline, skillOverride })`
-  - Returns `{ decision, sources }` where `sources` contains only the winning tier key (e.g. `{ env: 'HIVE_EXECUTE_MODE=sandcastle' }` or `{ root_config: 'execution.mode=multica' }` or `{ default: 'auto' }`).
-  - When `decision` is `sandcastle` or `multica` (i.e. source is `env` or `root_config`): immediately set `mode_decision={decision}` and `mode_reason=execution-mode-override-{winning-source-key}`. Skip Step 1 entirely. This takes precedence over sessions, team, and sequential.
-  - When `decision` is `default` (no env/config/baseline/override matched): fall through to Step 1. `execution_mode=default` does NOT trigger the "fell to defaults" warning — it is the normal non-override path.
+  - Resolved via `hive/lib/mode-resolver.mjs` — call `resolveMode('HIVE_EXECUTION_MODE', ctx)` where `ctx` is built from the current environment, the root config and the consumer config. The graph runner (`hive/lib/dag_executor/run.py`) accepts the same names and files.
+  - Call contract: `const { decision, sources } = resolveMode('HIVE_EXECUTION_MODE', { env, rootConfig, consumerConfig, shippedBaseline, skillOverride })`. Pass the whole environment object as `env`, the parsed root `hive.config.yaml` as `rootConfig`, and the parsed `.pHive/hive.config.yaml` as `consumerConfig`.
+  - `HIVE_EXECUTION_MODE` is the documented name. `HIVE_EXECUTE_MODE` is the old name and still works; the documented one wins when both are set.
+  - `local` means "no override": `decision` is `default` and the config files below it are not consulted.
+  - Returns `{ decision, sources }` where `sources` contains only the winning tier key (e.g. `{ env: 'HIVE_EXECUTION_MODE=sandcastle' }`, `{ root_config: 'execution.mode=multica' }`, `{ consumer_config: 'execution.mode=multica' }` or `{ default: 'auto' }`).
+  - When `decision` is `sandcastle` or `multica` (i.e. source is `env`, `root_config` or `consumer_config`): immediately set `mode_decision={decision}` and `mode_reason=execution-mode-override-{winning-source-key}`. Skip Step 1 entirely. This takes precedence over sessions, team, and sequential.
+  - When `decision` is `default` (nothing matched, or `local` was asked for): fall through to Step 1. `execution_mode=default` does NOT trigger the "fell to defaults" warning — it is the normal non-override path.
   - Always include `execution_mode={winning-source-key}` in the telemetry line.
   - See `hive/lib/mode-resolver.mjs` for the full precedence chain, recognized mode strings, and env-silencing rules.
 - `execution_runtime`:
@@ -80,7 +82,7 @@ For `execution_mode` and `execution_runtime`, record the expanded source chain a
   - **Root-config fallback note:** the resolver currently reads a single field, `rootConfig.execution.mode`, for the config tier on every varName — there is no separate `execution.runtime` key. To distinguish runtime from mode in root config today, set the env var (`HIVE_EXECUTION_RUNTIME=...`) or rely on the shipped baseline / skill override tiers.
   - `field_sources.execution_runtime.epic_override` is `null` during base resolution and is set to the per-epic cycle-state path only when Step 1 applies an auto-runtime per-epic override.
 
-Env wins over config when both are set for the same field (e.g. `HIVE_EXECUTE_MODE=sandcastle` with `execution.mode: multica` — sandcastle wins). This is enforced by `resolveMode` tier ordering.
+Env wins over config when both are set for the same field (e.g. `HIVE_EXECUTION_MODE=sandcastle` with `execution.mode: multica` — sandcastle wins). This is enforced by `resolveMode` tier ordering.
 
 When ANY of the four fields (`sessions_enabled`, `parallel_teams`, `terminal_mux`, `executor`) resolves with source `default`, emit a loud warning before returning, enumerating each defaulted field and the override path:
 
@@ -96,7 +98,7 @@ Emit one printable inline telemetry line covering every field resolution:
 
 ### Step 1: Resolve Mode Decision
 
-**Precondition:** only reached when `field_sources.execution_mode=default` (Step 0 did not select sandcastle or multica via env or config). When either override was selected in Step 0, skip this step entirely.
+**Precondition:** only reached when `execution_mode` resolved to `default` (Step 0 did not select sandcastle or multica via env or config). When either override was selected in Step 0, skip this step entirely.
 
 Before emitting `mode_decision`, read `.pHive/cycle-state/<epic-id>.yaml` when `epic_id` is known and inspect its `execution_runtime` block. A missing cycle-state file for an unknown epic is a normal fall-through state for the Phase 5 chicken-and-egg gate: do not hard-error, and continue to the auto heuristic. Per-epic disposition may override only `execution.runtime: auto`; it does NOT override explicit `workflows` or `multica` runtime values from env, root config, shipped baseline, or skill override. On every resolve, emit one INFO log line with the selected mode, source, and applied override path if any.
 

@@ -9,8 +9,36 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Check `hive.config.yaml` before you upgrade** (#363). The graph runner used to ignore the
+  file in the project root and now follows it. `execution.mode: multica` there sends
+  `/execute`, `/test` and `/review` steps to Multica, and `planning.mode: multica` sends plan
+  steps there. If both files set a mode, the root one wins: `local` in the root file now beats
+  `multica` in `.pHive/hive.config.yaml`.
+- **Other values mean local, with a warning** (#363): `sandcastle`, `cc-workflows`, `sessions`,
+  `team-cmux`, `hive-dag` or a typo. The graph runner then runs agents directly on your machine.
+- **Two local graph runs can no longer implement in one checkout at the same time** (#361).
+  The second one is refused. Give each its own Git worktree.
+
 ### Fixed
 
+- **`/execute` no longer passes when a local agent did nothing** (#361). With the graph
+  runner in local mode, the gate asks Git whether each implement step that ran changed a file
+  or made a commit, and fails if one did not. An agent can say that its part needed no change,
+  with a reason that the run shows, as long as another step did change something. A story that
+  changes nothing Git can show needs `no_change_expected: <reason>` in its file. The error
+  message and the operations guide list what the check cannot see.
+- **No `forced_stop` file after every turn** (#362). The Stop hook writes a record only when
+  this session started a story that is still running, and names the epic and story. The record
+  goes away once the story has ended.
+- **Hooks work in sessions started in a subfolder** (#362). They use the project above it, up
+  to the Git root.
+- **One setting for where agents run** (#363). `HIVE_EXECUTION_MODE` and `execution.mode` in
+  `hive.config.yaml` work for both `/execute` and the graph runner. `HIVE_EXECUTE_MODE` and
+  `.pHive/hive.config.yaml` still work.
+- **Kickoff leaves a tree that `/plan` accepts** (#362). It adds Hive's runtime files to
+  `.gitignore` and says to commit before planning.
 - **Hooks no-op outside Hive projects** (PANT-1651). The globally registered Stop,
   PreToolUse(Agent) and SessionStart hooks exit 0 without writing anything unless the
   session's project has `hive.config.yaml` (root or `.pHive/`). Previously a session in

@@ -184,7 +184,7 @@ execution:
   mode: multica          # values: multica | local (default)
 ```
 
-**Env override** — `HIVE_EXECUTION_MODE` overrides the `execution.mode` knob for a single run:
+**Env override** — `HIVE_EXECUTION_MODE` overrides the `execution.mode` knob for a single run (the old name `HIVE_EXECUTE_MODE` still works):
 
 ```bash
 HIVE_EXECUTION_MODE=multica /hive:execute my-epic
@@ -194,8 +194,10 @@ Precedence (highest → lowest):
 
 1. Explicit `binding` arg passed to the executor
 2. `HIVE_EXECUTION_MODE` env var
-3. `planning.mode` / `execution.mode` config knob
+3. `planning.mode` / `execution.mode` in `hive.config.yaml`, then in `.pHive/hive.config.yaml`
 4. Default: `local` (shells `claude --print` in-process)
+
+The graph runner treats any value other than `multica` as `local` and logs a warning if it does not know it. In local mode the gate asks Git whether each implement step changed the project; see [Local mode](docs/operations-guide.md#local-mode-what-the-gate-checks) for its limits and for stories that change nothing.
 
 ### Operational prerequisites
 

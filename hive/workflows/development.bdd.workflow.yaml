@@ -96,6 +96,9 @@ steps:
     outputs:
       - name: implementation
         type: string
+      # Set by the runner in local mode, from Git. Never by the agent. (#361)
+      - name: tree_changed
+        type: json
     optional: false
     timeout_ms: 600000
 
@@ -233,6 +236,12 @@ steps:
         source: step_output
         step_id: review
         output_name: review_verdict
+      # Local runs only: did this step really change the repository? (#361)
+      - name: tree_changed
+        source: step_output
+        step_id: implement
+        output_name: tree_changed
+        optional: true
     outputs:
       - name: gate_passed
         type: json
