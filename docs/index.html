@@ -299,7 +299,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
       <a href="#memory">Memory</a>
       <a href="#opensource">Open Source</a>
       <a href="https://github.com/firefly-events/plugin-hive">GitHub</a>
-      <a class="btn btn-primary" href="https://github.com/firefly-events/plugin-hive">Install</a>
+      <a class="btn btn-primary" href="https://github.com/firefly-events/plugin-hive#install">Install</a>
     </div>
   </div>
 </nav>
@@ -349,21 +349,33 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
     <h1>Your AI team.<br/>Actually a team.</h1>
     <p class="sub">Hive gives Claude Code 28 specialist roles to draw on. It plans a feature, has other agents challenge the plan, then builds, tests and reviews it.</p>
     <div class="hero-cta">
-      <a class="btn btn-primary" href="https://github.com/firefly-events/plugin-hive">Install Hive</a>
-      <a class="btn btn-ghost" href="#pipeline">Read the Docs</a>
+      <a class="btn btn-primary" href="https://github.com/firefly-events/plugin-hive#install">Install Hive</a>
+      <a class="btn btn-ghost" href="#real-run">See a real run</a>
     </div>
     <div class="hero-term">
       <div class="term-bar"><i style="background:#E8971C"></i><i style="background:#FFCD61"></i><i style="background:#E85FA0"></i></div>
       <div class="term-body">
         <div><span class="c">›</span> <span class="p">/plugin-hive:kickoff</span></div>
-        <div><span class="g">✓</span> <span class="t">north star set · roster online</span></div>
-        <div><span class="c">›</span> <span class="p">/plugin-hive:plan</span> <span class="t">"add checkout flow"</span></div>
-        <div><span class="g">✓</span> <span class="t">epic · 7 stories · dependency-tracked</span></div>
-        <div><span class="c">›</span> <span class="p">/plugin-hive:execute</span> <span class="c">— swarm at station…</span></div>
+        <div><span class="g">✓</span> <span class="t">read the code · asked 17 questions</span></div>
+        <div><span class="c">›</span> <span class="p">/plugin-hive:plan</span> <span class="t">"Add optional link expiry…"</span></div>
+        <div><span class="g">✓</span> <span class="t">2 stories · 1 crash we hadn't asked about</span></div>
+        <div><span class="c">›</span> <span class="p">/plugin-hive:execute</span> <span class="t">link-expiry</span></div>
+        <div><span class="g">✓</span> <span class="t">2 commits · 25 of 25 tests pass</span></div>
       </div>
     </div>
   </div>
 </header>
+
+<!-- ================= REAL RUN ================= -->
+<section id="real-run">
+  <div class="wrap">
+    <span class="eyebrow">// A real run</span>
+    <h2 class="display" style="font-size:clamp(28px,4vw,42px);margin:14px 0 16px">We asked it to fix one crash. It found two.</h2>
+    <p style="max-width:62ch;margin-bottom:28px">We asked for links that expire and a fix for one crash. The plan said there was no other. Two agents proved it wrong before any code was written. 25 minutes, 13 agents, $9.63 at list price, on a 95-line project.</p>
+    <picture><source media="(max-width:640px)" srcset="assets/plan-catch-narrow.png"><img src="assets/plan-catch-dark.png" width="860" style="max-width:100%;height:auto;display:block" loading="lazy" alt="Hive's first plan said no other path could crash the server. Another agent found one: a link to https://example.com/日本. The main session agreed, and after the fix all 25 tests pass."/></picture>
+    <p style="margin-top:20px"><a href="https://github.com/firefly-events/plugin-hive/tree/main/examples/link-expiry">Read the plan, the challenge, the code and the review</a></p>
+  </div>
+</section>
 
 <!-- ================= FEATURES ================= -->
 <section id="features">
@@ -380,7 +392,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
         <p>Analyst, architect, developer, tester, reviewer, and more — each a defined station, coordinating through structured workflows instead of one model doing everything.</p></div>
       <div class="card reveal"><span class="idx mono">02</span>
         <svg class="glyph" viewBox="0 0 64 64"><use href="#g2"/></svg>
-        <h3>Discipline built in</h3>
+        <h3>You start each step</h3>
         <p>Kickoff, plan, execute, review, test and ship are separate commands. You start each one yourself.</p></div>
       <div class="card reveal"><span class="idx mono">03</span>
         <svg class="glyph" viewBox="0 0 64 64"><use href="#g3"/></svg>
@@ -389,11 +401,11 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
       <div class="card reveal"><span class="idx mono">04</span>
         <svg class="glyph" viewBox="0 0 64 64"><use href="#g4"/></svg>
         <h3>The test swarm</h3>
-        <p>A five-agent pipeline authors tests, runs them, files bugs, and routes fixes automatically. Failures become tickets, not surprises.</p></div>
+        <p>A five-agent pipeline authors tests, runs them, files bugs, and routes fixes automatically. Needs Playwright for web pages or Maestro for mobile.</p></div>
       <div class="card reveal"><span class="idx mono">05</span>
         <svg class="glyph" viewBox="0 0 64 64"><use href="#g5"/></svg>
-        <h3>Memory that compounds</h3>
-        <p>Layered L0–L3 memory persists decisions across sessions and projects: session insights, a compiled wiki, a knowledge graph, and an optional semantic index.</p></div>
+        <h3>Notes between sessions</h3>
+        <p>Agents can save what they learn and read it in later sessions and other projects. A searchable index is optional.</p></div>
       <div class="card reveal"><span class="idx mono">06</span>
         <svg class="glyph" viewBox="0 0 64 64"><use href="#g6"/></svg>
         <h3>Extensible to the core</h3>
@@ -474,17 +486,6 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
   </div>
 </section>
 
-<!-- ================= REAL RUN ================= -->
-<section id="real-run">
-  <div class="wrap">
-    <span class="eyebrow">// A real run</span>
-    <h2 class="display" style="font-size:clamp(28px,4vw,42px);margin:14px 0 16px">We asked it to fix one crash. It found two.</h2>
-    <p style="max-width:62ch;margin-bottom:28px">We asked for links that expire and a fix for one crash. The plan said there was no other. Two agents proved it wrong before any code was written. 25 minutes, 13 agents, $9.63 at list price, on a 95-line project.</p>
-    <picture><source media="(max-width:640px)" srcset="assets/plan-catch-narrow.png"><img src="assets/plan-catch-dark.png" width="860" style="max-width:100%;height:auto;display:block" loading="lazy" alt="Hive's first plan said no other path could crash the server. Another agent found one: a link to https://example.com/日本. The main session agreed, and after the fix all 25 tests pass."/></picture>
-    <p style="margin-top:20px"><a href="https://github.com/firefly-events/plugin-hive/tree/main/examples/link-expiry">Read the plan, the challenge, the code and the review</a></p>
-  </div>
-</section>
-
 <!-- ================= MEMORY / KG ================= -->
 <section id="memory">
   <div class="wrap">
@@ -516,7 +517,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
     </div>
     <div class="why">
       <div class="why-item reveal"><span class="k mono">CROSS-MODEL</span><h3>Two models, two views.</h3><p>Claude directs and reviews; Codex implements. A different model can notice different mistakes. Optional.</p></div>
-      <div class="why-item reveal"><span class="k mono">TEST SWARM</span><h3>Tests that hunt.</h3><p>A dedicated swarm doesn't just run your suite — it writes tests, triages failures, and dispatches the fixes.</p></div>
+      <div class="why-item reveal"><span class="k mono">TEST SWARM</span><h3>Agents write the tests too.</h3><p>A dedicated swarm doesn't just run your suite — it writes tests, triages failures, and dispatches the fixes.</p></div>
       <div class="why-item reveal"><span class="k mono">LAYERED MEMORY</span><h3>A hive remembers.</h3><p>Four memory layers carry architecture decisions, conventions, and hard-won insights across every session and project.</p></div>
     </div>
   </div>
@@ -546,7 +547,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
   <div class="wrap reveal">
     <h2>Put a whole team in your terminal.</h2>
     <p>One plugin install. Twenty-eight specialists. Kickoff to ship.</p>
-    <a class="btn btn-primary" href="https://github.com/firefly-events/plugin-hive">Get Started</a>
+    <a class="btn btn-primary" href="https://github.com/firefly-events/plugin-hive#install">Get Started</a>
   </div>
 </section>
 

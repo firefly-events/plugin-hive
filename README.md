@@ -10,7 +10,7 @@
 
 A Claude Code plugin. You ask for a feature. Hive writes a plan, has other agents look for holes in it, and asks you about what they find. Then agents build it, test it and review it on a branch.
 
-We asked for links that expire and a fix for one crash. Before any code was written, Hive found a second. [Read the real plan, the challenge, the code and the review](examples/link-expiry/).
+We asked for links that expire and a fix for one crash. Before any code was written, Hive found a second. It also saw that our planned tests would still pass if 60 seconds became 60 milliseconds. [Read the real plan, the challenge, the code and the review](examples/link-expiry/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/plan-catch-dark.png">

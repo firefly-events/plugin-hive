@@ -25,26 +25,27 @@ That reframe matters for maintenance:
 The multica-substrate-adoption epic changed the default execution path without
 changing the planning and review posture.
 
-`/hive:plan` still runs interactively on the user's laptop. The planning team
+`/plugin-hive:plan` still runs interactively on the user's laptop. The planning team
 reads the project, produces the design discussion and slice plan, and emits
 agent-ready stories. The user remains present for the post-plan gate and can
 approve, redirect, or ask for a rewrite before implementation starts.
 
-`/hive:review` also remains interactive on the user's laptop. Review is still
+`/plugin-hive:review` also remains interactive on the user's laptop. Review is still
 the place where correctness, security, conventions, and domain fit are judged
 before work is considered done. The post-review gate is preserved so the user
 can accept the result, request fixes, or stop the run.
 
-`/hive:execute` now routes through Multica. The command keeps Hive's execution
-contract, but Multica becomes the substrate responsible for running the work
-items that emerge from planning.
+`/plugin-hive:execute` runs in your Claude Code session with Claude Code's own
+subagents. You can have [Multica](docs/multica.md) run the agents instead.
 
 The practical model is:
 
-- `/hive:plan` produces stories and waits at the post-plan human gate.
-- `/hive:execute` dispatches approved work through Multica.
-- `/hive:review` evaluates the result and waits at the post-review human gate.
+- `/plugin-hive:plan` produces stories and waits at the post-plan human gate.
+- `/plugin-hive:execute` builds the approved stories.
+- `/plugin-hive:review` evaluates the result and waits at the post-review human gate.
 - Task state stays attached to the issue or story that caused the run.
+
+### If you use Multica
 
 Multica uses a per-task workdir model. Each task gets an isolated working
 directory so implementation context, generated files, logs, and recovery state
@@ -69,8 +70,8 @@ The two human gates are load-bearing:
 
 The migration moment for this model is the multica-substrate-adoption epic.
 Earlier releases framed Sandcastle and GitHub Actions as the primary autonomous
-execution path. In 2.6.0, Multica becomes the execution substrate, while the
-older paths remain available as legacy options until their cleanup epic lands.
+execution path. Since 2.6.0, Multica is the supported way to
+run agents outside your session. It is still optional and off by default.
 
 ### Multica execute mode (v1)
 
@@ -78,22 +79,22 @@ v2.7.0 wires `/execute` to dispatch through Multica when `execution.mode: multic
 
 Polling, not SSE — `pollTaskUntilTerminal` checks `/active-task` and `/task-runs` every 5s by default (configurable via `execution.multica.poll_interval_seconds`). Wall-clock timeout per story defaults to 30 min and actively cancels the Multica task on expiry. Last 200 task messages are captured into `multica-run.messages.jsonl` sidecar for audit.
 
-Bootstrap is mandatory before first run: `/hive:multica-init` reconciles `.pHive/multica/agents.yaml` against the workspace. The dispatch mode fails loud (fail-loud: exit 1, no fallback) if the developer agent is missing.
+Bootstrap is mandatory before first run: `/plugin-hive:multica-init` reconciles `.pHive/multica/agents.yaml` against the workspace. The dispatch mode fails loud (fail-loud: exit 1, no fallback) if the developer agent is missing.
 
 ## First-time Setup
 
 Run:
 
 ```text
-/hive:multica-init
+/plugin-hive:multica-init
 ```
 
 The command bootstraps Multica for the current project as a one-time setup
 step. It is designed to be idempotent, so re-running it should refresh or
 confirm the setup rather than corrupting local state.
 
-Maintainers should point new adopters here before `/hive:kickoff`,
-`/hive:plan`, or `/hive:execute` when they want the Multica substrate path.
+Maintainers should point new adopters here before `/plugin-hive:kickoff`,
+`/plugin-hive:plan`, or `/plugin-hive:execute` when they want the Multica substrate path.
 
 ## Legacy Execution Paths
 
