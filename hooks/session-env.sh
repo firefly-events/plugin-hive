@@ -20,8 +20,10 @@ set +e
 _hive_hook_guard
 
 # Single quotes keep every character; an apostrophe is closed, escaped, reopened.
-quote="'" escaped="'\\''"
-line="export HIVE_PLUGIN_ROOT='${PLUGIN_ROOT//"$quote"/"$escaped"}'"
+# sed, not ${PLUGIN_ROOT//...}: bash versions disagree on how quotes in that
+# expansion's replacement are kept (macOS's bash 3.2 kept them in the path).
+root="$(printf '%s\n' "$PLUGIN_ROOT" | sed "s/'/'\\\\''/g")"
+line="export HIVE_PLUGIN_ROOT='$root'"
 
 file="${CLAUDE_ENV_FILE:-}"
 if [ -n "$file" ]; then
