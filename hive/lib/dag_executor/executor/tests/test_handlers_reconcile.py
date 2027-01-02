@@ -505,6 +505,23 @@ def test_marker_failure_verdict_not_merged(tmp_path):
     mock_run.assert_not_called()
 
 
+def test_marker_unknown_verdict_not_merged(tmp_path):
+    state_dir = tmp_path / "state"
+    _write_marker(state_dir, "agent-1", verdict="unknown", cwd="/work/agent-1")
+    handler = _make_handler_with_state_dir(tmp_path, state_dir)
+    inputs = {
+        "sha": "abc123",
+        "branch": "agent/dev/branch",
+        "repo": "git@github.com:org/repo.git",
+        "agent_id": "agent-1",
+        "tracker_id": "PLU-1",
+    }
+    with patch("subprocess.run") as mock_run:
+        with pytest.raises(ReconcileHandlerError, match="verdict='unknown'"):
+            handler.handle(_reconcile_node(), inputs=inputs, run_id="run-fail")
+    mock_run.assert_not_called()
+
+
 def test_marker_no_branch_field_derives_from_cwd(tmp_path):
     state_dir = tmp_path / "state"
     _write_marker(state_dir, "agent-1", verdict="success", cwd="/work/agent-1")

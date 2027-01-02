@@ -21,6 +21,87 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HIVE_ROOT="${HIVE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 
+# --- Hive-project guard (PANT-1651) ---------------------------------------
+#
+# Session hooks are registered globally by the plugin, so they fire in every
+# Claude Code session, including ones started in $HOME or an unrelated repo.
+# They must do nothing there. A directory is a Hive project only when it has
+# a hive.config.yaml (root) or .pHive/hive.config.yaml. CONFIG_FILE, when set,
+# names the project config explicitly.
+#
+# The project directory is CLAUDE_PROJECT_DIR (set by Claude Code for hooks),
+# else $PWD. A session may start in a subfolder of its project, so when that
+# directory has no config the ones above it are tried, up to and including the
+# root of the Git repository it is in. Outside a repository there is no looking
+# upwards: it would reach $HOME. Deliberately NOT the plugin install dir: the plugin repo ships its
+# own hive.config.yaml, and falling back to it made every session look like a
+# Hive project.
+_hive_dir_config() {
+  local file
+  for file in "$1/hive.config.yaml" "$1/.pHive/hive.config.yaml"; do
+    if [[ -f "$file" ]]; then
+      printf '%s\n' "$file"
+      return 0
+    fi
+  done
+  return 1
+}
+
+_hive_project_dir() {
+  local start="${CLAUDE_PROJECT_DIR:-$PWD}" dir="" found=""
+  # HIVE_ROOT names the project, as it does for the resolvers, unless it is only
+  # the hooks' fallback: the plugin's own folder.
+  if [[ -n "${HIVE_ROOT:-}" && ! "$HIVE_ROOT" -ef "${BASH_SOURCE[0]%/*}/.." ]] \
+    && _hive_dir_config "$HIVE_ROOT" >/dev/null; then
+    printf '%s\n' "$HIVE_ROOT"
+    return 0
+  fi
+  if ! _hive_dir_config "$start" >/dev/null; then
+    dir="$(cd "$start" 2>/dev/null && pwd -P)" || dir=""
+  fi
+  while [[ -n "$dir" && "$dir" != "/" ]]; do
+    if [[ -z "$found" ]] && _hive_dir_config "$dir" >/dev/null; then
+      found="$dir"
+    fi
+    if [[ -e "$dir/.git" ]]; then
+      printf '%s\n' "${found:-$start}"
+      return 0
+    fi
+    dir="${dir%/*}"
+  done
+  printf '%s\n' "$start"
+}
+
+_hive_project_config() {
+  # An explicit CONFIG_FILE that exists marks a Hive project; a missing one
+  # means "defaults" to the resolvers, so fall through to the project dir.
+  if [[ -n "${CONFIG_FILE:-}" && -f "$CONFIG_FILE" ]]; then
+    printf '%s\n' "$CONFIG_FILE"
+    return 0
+  fi
+  _hive_dir_config "$(_hive_project_dir)"
+}
+
+_is_hive_project() {
+  _hive_project_config >/dev/null 2>&1
+}
+
+# Call at the top of a session hook: exits 0 (no-op) outside Hive projects.
+# Must be called from the hook's top level, not a subshell. When the project is
+# a folder above the one the session started in, the rest of the hook continues
+# as if the session had started there, so config and state are the project's.
+_hive_hook_guard() {
+  _is_hive_project || exit 0
+  [[ -n "${CONFIG_FILE:-}" && -f "$CONFIG_FILE" ]] && return 0
+  local start="${CLAUDE_PROJECT_DIR:-$PWD}" dir
+  dir="$(_hive_project_dir)"
+  [[ "$dir" == "$start" ]] && return 0
+  cd "$dir" 2>/dev/null || exit 0
+  [[ "${HIVE_ROOT:-}" == "$start" ]] && HIVE_ROOT="$dir"
+  export CLAUDE_PROJECT_DIR="$dir"
+  return 0
+}
+
 _canonicalize_path() {
   local path="$1"
   local resolved=""

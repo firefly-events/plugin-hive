@@ -47,6 +47,10 @@ For a brownfield re-kickoff where `hive/hive.config.yaml` already has `metrics.e
 - If the user keeps the existing value, preserve it exactly and do not write `hive/hive.config.yaml`.
 - If the user explicitly changes it, write only the new value to `metrics.enabled` using the kickoff protocol's existing config write pattern.
 
+For every kickoff, including a re-kickoff:
+- From the project root, run `python3 "${CLAUDE_PLUGIN_ROOT}/hive/lib/runtime_gitignore.py"`. It adds the files Hive writes on its own to `.gitignore` and is safe to re-run.
+- End by listing the files kickoff created or changed and telling the user to commit them before running `/plugin-hive:plan`, which stops when it finds uncommitted files. Do not commit for them unless they ask.
+
 **Instructions:** Read `hive/references/kickoff-protocol.md` for the full protocol. Shared resources are in `hive/`.
 
 **LSP suggestion (brownfield only):** After Phase 3 resolves `tech_stack` and writes

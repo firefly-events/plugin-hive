@@ -9,6 +9,37 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed
+
+- **An agent that does not report is now `unknown`, not `failure`** (#361). If you read
+  `verdict` in `agent-complete/<agent_id>/complete.json` yourself, treat `unknown` as not done.
+  `verdict_source` is now `agent_transcript`, `not_reported` or `python3_unavailable`.
+- **Agents must send their report as a command of its own, last** (#361). A report chained to
+  another command (`npm test && write-task-status.sh success`), sent together with other tool
+  calls or followed by one no longer counts. The instructions Hive gives agents say so; update
+  your own prompts if they include the report.
+- **The report command uses `${HIVE_PLUGIN_ROOT}`** (#361). A new SessionStart hook sets it in
+  Hive projects. Start a new session after you upgrade, or after the first kickoff in a project.
+
+### Fixed
+
+- **An agent's result comes from its own transcript** (#361). It used to come from a file that
+  all agents in a folder share, so one agent's success could be recorded for the next. A report
+  counts only if it ran without error or denial. A later message such as "thanks" leaves it
+  standing, but once the agent works again it has to report again, and a fork starts without
+  its parent's report. A Multica task whose agent left an `unknown` record no longer ends as
+  `completed`.
+- **The report instruction works as written** (#361). It used `${CLAUDE_PLUGIN_ROOT}`, which
+  Claude Code does not set in an agent's shell, so the command failed and correct work could
+  not be reported.
+- **No `forced_stop` file after every turn** (#362). The Stop hook writes a record only when
+  this session started a story that is still running, and names the epic and story. The record
+  goes away once the story has ended.
+- **The interrupt, agent-result and effort hooks write nothing outside Hive projects** (#362). In a
+  session started in a subfolder they use the project above it, up to the Git root.
+- **Kickoff leaves a tree that `/plan` accepts** (#362). It adds Hive's runtime files to
+  `.gitignore` and says to commit before planning.
+
 ## [2.16.0] - 2026-07-22
 
 ### Version

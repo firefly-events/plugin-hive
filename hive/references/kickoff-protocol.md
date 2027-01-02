@@ -928,6 +928,14 @@ Bootstrap `.pHive/CONTEXT.md` — the project's single-file domain glossary. Sch
   - Log: `Migrated: N files, Skipped: M files`
   - See `references/agent-memory-schema.md` → "Migration from old path" for full procedure
 
+- Keep Hive's own runtime files out of Git. From the project root, run:
+
+  ```bash
+  python3 "${CLAUDE_PLUGIN_ROOT}/hive/lib/runtime_gitignore.py"
+  ```
+
+  It adds the files hooks and runs write by themselves (interrupt records, metrics events, run state and similar) to `.gitignore`, keeps what is there, and is safe to re-run. Plans, stories and the project profile stay visible to Git.
+
 ### Phase 5b: Generate Team Configs
 
 Based on the project discovery from phases 1-4, generate team config files:
@@ -1017,10 +1025,12 @@ Auto-generated {N} concerns. Edit at `.pHive/cross-cutting-concerns.yaml`.
 - .pHive/project-profile.yaml — comprehensive project profile
 - hive.config.yaml — Hive workflow configuration
 - .pHive/insights/ — insight staging area
+- .gitignore — now also lists the files Hive writes on its own
 - ~/.claude/hive/memories/ — agent memory storage (16 agent subdirectories)
 
 ### Recommended Next Steps
 - Review the project profile for accuracy
+- Commit these files before you run `/plugin-hive:plan`. Plan stops when it finds uncommitted files
 - /plugin-hive:plan — plan your first feature or improvement
 - /plugin-hive:standup — begin daily operations
 ```
@@ -1109,6 +1119,8 @@ For a new project starting from scratch.
    - Do **not** write to `project-profile.yaml → code_quality` — there are no detected configs to record. The developer will configure these tools when they scaffold the project.
 
 5. **Epics & Stories**
+   - First keep Hive's own runtime files out of Git. From the project root (after `git init`, if this folder is not a repository yet), run `python3 "${CLAUDE_PLUGIN_ROOT}/hive/lib/runtime_gitignore.py"`, as in Step 2A Phase 5
+   - Tell the user: "Commit these files before you run `/plugin-hive:plan`. Plan stops when it finds uncommitted files." List the files kickoff created, and wait for the commit
    - Decompose PRD into epics and stories via `/plugin-hive:plan`
    - Apply agent-ready checklist to every story
    - Write to `.pHive/epics/`
@@ -1178,6 +1190,10 @@ For a new project starting from scratch.
    ### Recommended Linter Setup
 
    {linter + formatter recommendation for chosen stack, from Step 4b}
+
+   ### Commit first
+
+   Commit anything kickoff has written since your last commit, so that execution starts from a clean tree.
 
    ### Ready for Execution
    Run /plugin-hive:execute {epic-id} to begin development.
