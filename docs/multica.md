@@ -14,15 +14,22 @@ Hive has a graph runner that follows a workflow file step by step. It is off by 
 
 ## Turn it on
 
+For one run, set both of these before you start Claude Code. Two parts of Hive read different names ([#363](https://github.com/firefly-events/plugin-hive/issues/363)):
+
+```bash
+export HIVE_EXECUTE_MODE=multica HIVE_EXECUTION_MODE=multica
+```
+
+To keep it on, put this in `hive.config.yaml`, and the `execution` part in `.pHive/hive.config.yaml` too:
+
 ```yaml
-# hive.config.yaml
 planning:
   mode: multica
 execution:
   mode: multica
 ```
 
-For one run, set `HIVE_EXECUTE_MODE=multica` before you start Claude Code. The graph runner reads a different name, `HIVE_EXECUTION_MODE`.
+We read this from the code and checked which mode it picks. We didn't run Multica itself for this page.
 
 ## Before you start
 
@@ -33,4 +40,4 @@ For one run, set `HIVE_EXECUTE_MODE=multica` before you start Claude Code. The g
 
 Hive's Multica tools don't start outside this repo yet ([#344](https://github.com/firefly-events/plugin-hive/issues/344)).
 
-More: [Operations Guide](https://github.com/firefly-events/plugin-hive/blob/develop/docs/operations-guide.md#dag-on-multica-substrate) · [which mode does what](../hive/references/dispatch-parity.md)
+More: [which mode does what](../hive/references/dispatch-parity.md)

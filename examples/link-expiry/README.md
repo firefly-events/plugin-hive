@@ -1,6 +1,6 @@
 # One real run: link expiry
 
-These are the files Hive wrote on 1 January 2027 while adding one feature to `linkshort`, a 95-line link shortener made for this test. Only a local folder path was shortened.
+These files come from a run on 1 January 2027. Hive was adding one feature to `linkshort`, a 95-line link shortener made for this test. Files 1 to 5 are as Hive wrote them, except for a shortened folder path. File 6 is the Git diff of the code, tests and README. File 7 is its answer in the chat.
 
 **What we asked for**
 
@@ -32,6 +32,7 @@ Times leave out the minutes we took to answer its questions. It also re-read 6.7
 
 **What went wrong**
 
+- `kickoff` commits nothing, and `plan` stops on uncommitted files. We committed by hand in between and told Git to ignore the files Hive keeps writing.
 - The plan agreed to raise the version number. That never happened.
 - Execute left some of its own record files uncommitted.
 - Permission prompts were off for this run, in a sandbox. You would see them.

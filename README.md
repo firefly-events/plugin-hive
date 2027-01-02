@@ -10,12 +10,12 @@
 
 A Claude Code plugin. You ask for a feature. Hive writes a plan, has other agents look for holes in it, and asks you about what they find. Then agents build it, test it and review it on a branch.
 
+We asked for links that expire and a fix for one crash. Before any code was written, Hive found a second. [Read the real plan, the challenge, the code and the review](examples/link-expiry/).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/plan-catch-dark.png">
   <img src="assets/plan-catch-light.png" width="860" alt="Hive's first plan said no other path could crash the server. Another agent found one: a link to https://example.com/日本. The main session agreed, and after the fix all 25 tests pass.">
 </picture>
-
-We asked for links that expire. Before any code was written, Hive found a crash we hadn't asked about. [Read the real plan, the challenge, the code and the review](examples/link-expiry/).
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-2.16.0-green.svg)](.claude-plugin/marketplace.json)
@@ -33,17 +33,33 @@ Then, in your project:
 
 ```
 /plugin-hive:kickoff
+```
+
+Before you plan, add these lines to `.gitignore` and commit everything. `plan` stops if it finds uncommitted files, and Hive writes these on its own:
+
+```
+.pHive/interrupts/
+.pHive/session-effort.txt
+.pHive/agent-complete/
+.hive-task-status.json
+```
+
+Now build something:
+
+```
 /plugin-hive:plan Add optional link expiry
 /plugin-hive:execute link-expiry
-/plugin-hive:review
+/plugin-hive:review feat/link-expiry
 ```
+
+`link-expiry` is the name `plan` gave this plan. Use the one it gives you.
 
 | Command | What happens |
 |---|---|
 | `kickoff` | Reads your code and asks how you like to work. Once per project |
-| `plan` | Writes a design, has other agents challenge it, asks you the open questions, then splits the work into small stories. It tells you the plan's name, which `execute` needs |
-| `execute` | For each story: a developer, a tester and a reviewer, then a commit. Risky stories also get a security reviewer |
-| `review` | Checks the branch and lists problems with file and line |
+| `plan` | Writes a design, has other agents challenge it, asks you the open questions, then splits the work into small stories |
+| `execute` | For each story: a developer, a tester and a reviewer, then a commit. Stories flagged as risky during planning can also get a security reviewer |
+| `review` | Checks the branch you name and lists problems with file and line. With no name, it only looks at uncommitted changes |
 
 There are [more commands](docs/commands.md) for bugs, releases, design and testing.
 
@@ -83,11 +99,11 @@ A bigger feature will cost more. [Full table, and what went wrong](examples/link
 /plugin marketplace remove plugin-hive
 ```
 
-Then delete `.pHive/`, `hive.config.yaml` and `.hive-task-status.json` from your project, and the lines it added to `.gitignore`. Delete `~/.claude/hive/` if no other project uses it.
+Restart Claude Code. Then, in every project you opened while Hive was on, delete `.pHive/`, `hive.config.yaml`, `.hive-task-status.json` and the lines added to `.gitignore`. Keep or delete the `feat/` branches it made; your code is on them. Delete `~/.claude/hive/` if no other project uses it.
 
 ## Options
 
-- **Codex:** have OpenAI's Codex write the code while Claude plans and reviews. Needs the Codex CLI and an OpenAI sign-in. Set `agent_backends` in `hive.config.yaml`.
+- **Codex:** have OpenAI's Codex write the code while Claude plans and reviews. Needs the Codex CLI and an OpenAI sign-in. Its setup notes say macOS only for now. Set `agent_backends` in `hive.config.yaml`.
 - **Multica:** run the agents on a [separate worker](docs/multica.md).
 - **Your own agents, skills and workflows:** they're Markdown and YAML files. See [Contributing](CONTRIBUTING.md).
 
@@ -106,6 +122,6 @@ We don't compete with them; we synthesize, in a specific shape, on a specific su
 
 ## More
 
-[Every command](docs/commands.md) · [Operations guide](https://github.com/firefly-events/plugin-hive/blob/develop/docs/operations-guide.md) · [Website](https://firefly-events.github.io/plugin-hive/) · [Changelog](CHANGELOG.md) · [Apache 2.0](LICENSE)
+[Every command](docs/commands.md) · [Website](https://firefly-events.github.io/plugin-hive/) · [Changelog](CHANGELOG.md) · [Apache 2.0](LICENSE)
 
 Built at [Firefly Events](https://ff.events), where we use it on our own products.
