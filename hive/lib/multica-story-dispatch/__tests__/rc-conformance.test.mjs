@@ -116,7 +116,11 @@ test('multica MCP server matches the RC conformance smoke contract', async () =>
     '  stories: {}',
   ].join('\n') + '\n');
 
-  const { client } = startServer(MULTICA_SERVER);
+  const { client } = startServer(MULTICA_SERVER, {
+    MULTICA_SERVER_URL: 'http://127.0.0.1:1',
+    MULTICA_TOKEN: 'test-token',
+    MULTICA_WORKSPACE_ID: '00000000-0000-0000-0000-000000000000',
+  });
   try {
     const toolsWithoutHandshake = await client.send('tools/list', {});
     assert.ok(Array.isArray(toolsWithoutHandshake.result?.tools));

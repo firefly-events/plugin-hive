@@ -8,6 +8,11 @@
  *
  * Registered in .mcp.json as "hermes-multica". Configure the cli.mjs path
  * via CLI_MJS_PATH env var (default: <this-dir>/cli.mjs).
+ *
+ * The plugin starts this server in every session, so it stays off unless
+ * Multica is configured (MULTICA_SERVER_URL, MULTICA_TOKEN and
+ * MULTICA_WORKSPACE_ID, or ~/.multica/config.json): it still answers the MCP
+ * handshake, so the host shows no failed server, but lists no tools.
  */
 
 import { execFile } from 'node:child_process';
@@ -15,6 +20,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { negotiateMcpProtocolVersion } from '../mcp-protocol-version.js';
+import { loadConfig, isConfigured } from './config.mjs';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,6 +32,11 @@ const SERVER_VERSION = '0.1.0';
 // changing this file — essential when plugin-hive is checked out at
 // a non-standard path (e.g. ~/Code/plugin-hive vs /opt/hive).
 const CLI_PATH = process.env.CLI_MJS_PATH ?? path.join(__dirname, 'cli.mjs');
+
+const multicaConfigured = loadConfig().then(isConfigured, () => false);
+const NOT_CONFIGURED_MESSAGE =
+  'hermes-multica is off because Multica is not configured. Set MULTICA_SERVER_URL, ' +
+  'MULTICA_TOKEN and MULTICA_WORKSPACE_ID (or write ~/.multica/config.json) and restart the session.';
 
 // ── Tool ABI ────────────────────────────────────────────────────────────────
 // This is the pinned contract h-04/h-05/h-07 bind to.
@@ -407,12 +418,20 @@ async function handleRpcMessage(message) {
       writeMessage({
         jsonrpc: '2.0',
         id: message.id,
-        result: { tools: TOOL_DEFINITIONS },
+        result: { tools: (await multicaConfigured) ? TOOL_DEFINITIONS : [] },
       });
       return;
     }
 
     if (message.method === 'tools/call') {
+      if (!(await multicaConfigured)) {
+        writeMessage({
+          jsonrpc: '2.0',
+          id: message.id,
+          error: { code: -32000, message: NOT_CONFIGURED_MESSAGE },
+        });
+        return;
+      }
       const result = await invokeTool(
         message.params?.name,
         message.params?.arguments,
