@@ -37,6 +37,9 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   goes away once the story has ended.
 - **The interrupt, agent-result and effort hooks write nothing outside Hive projects** (#362). In a
   session started in a subfolder they use the project above it, up to the Git root.
+- **The metrics hooks write nothing outside Hive projects either** (PANT-5026). When Claude Code
+  did not say which project a session was in, they read the plugin's own `hive.config.yaml`, where
+  metrics are on, and wrote `.pHive/metrics/` into the repo you were in.
 - **Kickoff leaves a tree that `/plan` accepts** (#362). It adds Hive's runtime files to
   `.gitignore` and says to commit before planning.
 
