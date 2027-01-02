@@ -124,6 +124,8 @@ Hive works out of the box after `/plugin-hive:kickoff`. Add these only when you 
 - `/plugin-hive:multica-init` — one-time Multica execution substrate setup
 - `/plugin-hive:sandcastle-gh-init` — GitHub Actions glue for Sandcastle execution
 
+To run Sandcastle on your own machine, Codex needs its own sign-in file first. `sandcastle-gh-init` doesn't make it, and there is no slash command for it. Ask Claude to follow [the sandbox setup steps](skills/hive/skills/sandbox-setup/SKILL.md), once per machine. You need `OPENAI_API_KEY` set.
+
 Then opt in through `hive.config.yaml` or `HIVE_EXECUTION_MODE` when you want `/plugin-hive:execute` to use that path.
 
 **Advanced helper**
