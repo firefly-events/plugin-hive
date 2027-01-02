@@ -3,13 +3,13 @@
     "openai-image": {
       "command": "node",
       "args": [
-        "hive/lib/openai-image-mcp-server.js"
+        "${CLAUDE_PLUGIN_ROOT}/hive/lib/openai-image-mcp-server.js"
       ]
     },
     "hermes-multica": {
       "command": "node",
       "args": [
-        "hive/lib/multica-story-dispatch/mcp-tools.mjs"
+        "${CLAUDE_PLUGIN_ROOT}/hive/lib/multica-story-dispatch/mcp-tools.mjs"
       ]
     }
   }
