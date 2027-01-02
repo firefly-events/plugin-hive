@@ -35,7 +35,7 @@ Evaluate staged insights for promotion to agent memories, clean up staging, and 
 
 ### 0. Check for forced-stop interrupts
 
-Before evaluating insights, check whether any previous session was interrupted by a forced stop (Ctrl+C):
+Before evaluating insights, check whether any previous session stopped while a story was still running. The Stop hook writes one file per session and story, and removes it when that session finishes the story:
 
 1. Check whether `.pHive/interrupts/` exists. If it does not exist, skip this section silently.
 2. If it exists, list all `.yaml` files in `.pHive/interrupts/`.

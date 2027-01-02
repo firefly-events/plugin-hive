@@ -138,8 +138,14 @@ test('item 1: inside a hive project hooks still work and write to its state dir'
   await t.test('stop-interrupt-capture writes <project>/.pHive/interrupts even from another cwd', (tt) => {
     const sb = sandbox({ hive: true });
     tt.after(sb.cleanup);
+    const story = path.join(sb.project, '.pHive', 'epics', 'e', 'stories', 's.yaml');
+    fs.mkdirSync(path.dirname(story), { recursive: true });
+    fs.writeFileSync(story, 'id: s\nstatus: in_progress\n');
+    const transcript = path.join(sb.bin, 'session.jsonl');
+    fs.writeFileSync(transcript, '{"timestamp":"2026-01-01T00:00:00Z"}\n');
     // Hook process started in HOME, project elsewhere.
-    const result = runHook('stop-interrupt-capture.sh', {}, sb.env, sb.home);
+    const payload = { session_id: 'x', transcript_path: transcript };
+    const result = runHook('stop-interrupt-capture.sh', payload, sb.env, sb.home);
     assert.equal(result.status, 0, result.stderr);
     const interrupts = path.join(sb.project, '.pHive', 'interrupts');
     assert.equal(fs.readdirSync(interrupts).filter((f) => f.endsWith('.yaml')).length, 1);
