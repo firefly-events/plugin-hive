@@ -11,8 +11,8 @@
 # - The payload has no exit-status field. background_tasks[].status reads a
 #   stale "running" at SubagentStop time and MUST NOT be used as a verdict.
 # - Verdict comes ONLY from the agent's own transcript: its last
-#   `write-task-status.sh success|failure` command, run on its own and without
-#   error since the agent was last given work (rules: hive/lib/agent_verdict.py).
+#   `write-task-status.sh success|failure` command, run on its own, without
+#   error, and as the agent's last tool call (rules: hive/lib/agent_verdict.py).
 #   Agents share a folder, so a file there cannot say whose verdict it holds
 #   (#361). Anything else is recorded as "unknown" — neither success nor
 #   failure. Readers must never treat "unknown" as done.

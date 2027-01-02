@@ -110,15 +110,22 @@ byte-identical block for named-teammate spawns; keep both copies in sync:
 ## Completion Contract
 Before you finish, after you have read the results of your checks, run exactly
 one of these as your LAST action, as a separate command with nothing else in it:
-  bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
-  bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
+  bash "${HIVE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
+  bash "${HIVE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
 Use "success" only if every acceptance criterion for this task was met and
 all required tests pass. Use "failure" otherwise. Do not chain it to another
-command (no &&, ||, ; or if): a chained report is not counted. If you are given
-more work afterwards, report again when that is done. If you skip this step the
-result is recorded as unknown, and the story is not counted as done even if
-your work was correct.
+command (no &&, ||, ; or if) and do not send it together with other tool calls:
+such a report is not counted. Write your records and send your messages first:
+any tool call after the report cancels it. If you are given more work
+afterwards, report again when that is done. If you skip this step the result is
+recorded as unknown, and the story is not counted as done even if your work was
+correct.
 ```
+
+`HIVE_PLUGIN_ROOT` comes from `hooks/session-env.sh`, which runs when a session
+starts in a Hive project. If it is empty in your shell (for example because
+kickoff ran in this same session), write the plugin's full path in the block
+instead, or the agent cannot report.
 
 Not required on the cmux path (no `SubagentStop` binding; completion is
 detected via the `[STORY-COMPLETE:{story-id}]` scrollback marker instead —

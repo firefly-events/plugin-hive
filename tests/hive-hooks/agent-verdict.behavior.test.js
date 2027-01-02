@@ -24,7 +24,7 @@ function project(t, { hive = true, extraPath = '' } = {}) {
   fs.mkdirSync(dir);
   if (hive) fs.writeFileSync(path.join(dir, 'hive.config.yaml'), 'paths:\n  state_dir: .pHive\n');
   const env = { ...process.env, HOME: root, CLAUDE_PROJECT_DIR: dir };
-  for (const k of ['HIVE_ROOT', 'HIVE_STATE_DIR', 'CONFIG_FILE', 'CLAUDE_PLUGIN_ROOT', 'CLAUDE_EFFORT']) delete env[k];
+  for (const k of ['HIVE_ROOT', 'HIVE_STATE_DIR', 'CONFIG_FILE', 'CLAUDE_PLUGIN_ROOT', 'HIVE_PLUGIN_ROOT', 'CLAUDE_ENV_FILE', 'CLAUDE_EFFORT']) delete env[k];
   if (extraPath) env.PATH = `${extraPath}${path.delimiter}${env.PATH}`;
   let start = dir;
   const from = (folder) => { start = folder; };
@@ -35,11 +35,22 @@ function project(t, { hive = true, extraPath = '' } = {}) {
   // Entries: a string is a command that ran and worked; { command, error } one
   // that failed or was denied; { command, output } one with its own output;
   // { user } a new message. write-task-status.sh prints "Recorded: <verdict>".
+  const batchResult = (i, n, command) => {
+    const said = /(success|failure)$/.exec(command);
+    return { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: `t${i}-${n}`, content: said ? `Recorded: ${said[1]}` : 'ok' }] } };
+  };
   const transcript = (id, entries) => {
     const file = path.join(root, `agent-${id}.jsonl`);
     const lines = [{ type: 'user', message: { role: 'user', content: 'do the task' } }];
     entries.forEach((entry, i) => {
       if (entry.raw) return lines.push(entry.raw);
+      if (entry.batch) {
+        // One turn with several calls. Claude Code writes one entry per call.
+        entry.batch.forEach((command, n) => lines.push({ type: 'assistant', message: { id: `m${i}`, content: [{ type: 'tool_use', id: `t${i}-${n}`, name: 'Bash', input: { command } }] } },
+          ...(entry.interleaved ? [batchResult(i, n, command)] : [])));
+        if (!entry.interleaved) entry.batch.forEach((command, n) => lines.push(batchResult(i, n, command)));
+        return undefined;
+      }
       if (entry.user !== undefined) return lines.push({ type: 'user', isMeta: entry.isMeta, message: { role: 'user', content: entry.user } });
       const command = typeof entry === 'string' ? entry : entry.command;
       const said = /(success|failure)"?\s*$/.exec(command);
@@ -57,7 +68,7 @@ function project(t, { hive = true, extraPath = '' } = {}) {
     agent_id: id, cwd: dir, agent_transcript_path: file, last_assistant_message: message,
   }));
   const record = (id) => JSON.parse(fs.readFileSync(path.join(dir, '.pHive', 'agent-complete', id, 'complete.json'), 'utf8'));
-  return { dir, from, run, transcript, stop, record };
+  return { dir, env, from, run, transcript, stop, record };
 }
 
 test('a stale success never decides the next agent', (t) => {
@@ -98,8 +109,13 @@ const verdictOf = (t, entries) => {
 test('each way of writing the report command counts', (t) => {
   for (const command of [
     `bash "${WRITER}" success`, `bash ${WRITER} success`, `bash '${WRITER}' success`, `"${WRITER}" success`, `  bash "${WRITER}"  success \n`,
-    'bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" success', 'bash $CLAUDE_PLUGIN_ROOT/hooks/write-task-status.sh success',
+    'bash "${HIVE_PLUGIN_ROOT}/hooks/write-task-status.sh" success', 'bash $HIVE_PLUGIN_ROOT/hooks/write-task-status.sh success',
     'bash "/opt/my plugins/hive/hooks/write-task-status.sh" success',
+    'bash "/opt/Ann\'s plugins (old); & co/hooks/write-task-status.sh" success',
+    "bash '/opt/plugins (old)/hooks/write-task-status.sh' success",
+    "bash '/opt/Ann'\\''s plugins/hooks/write-task-status.sh' success",
+    'bash /opt/my\\ plugins\\ \\(old\\)/hooks/write-task-status.sh success',
+    'bash "C:\\Users\\Ann\\plugins\\hive\\hooks\\write-task-status.sh" success',
   ]) assert.equal(verdictOf(t, [command]), 'success', command);
 });
 
@@ -115,6 +131,9 @@ test('a report counts only when it is the whole command', (t) => {
     `git commit -m "call write-task-status.sh success"`,
     `echo ${REPORT('success')}`,
     `bash "$(npm test)/hooks/write-task-status.sh" success`,
+    'bash "`npm test`/hooks/write-task-status.sh" success',
+    'bash "$OTHER/hooks/write-task-status.sh" success',
+    'bash /x;npm test /hooks/write-task-status.sh success',
     `bash "${WRITER}" successful`,
   ]) {
     assert.equal(verdictOf(t, [{ command, output: 'Recorded: success' }]), 'unknown', command);
@@ -133,11 +152,34 @@ test('a later attempt to report that does not count leaves no older verdict stan
   assert.equal(verdictOf(t, [REPORT('success'), { command: `npm test || ${REPORT('failure')}`, error: 'Exit code 1' }]), 'unknown');
 });
 
-test('a resumed agent has to report again', (t) => {
-  for (const user of ['Now fix the other bug', [{ type: 'text', text: 'Now fix the other bug' }]]) {
-    assert.equal(verdictOf(t, [REPORT('success'), { user }]), 'unknown');
+test('a message after the report changes nothing until the agent works again', (t) => {
+  for (const user of ['Thanks, that is all.', [{ type: 'text', text: 'Thanks, that is all.' }]]) {
+    assert.equal(verdictOf(t, [REPORT('success'), { user }]), 'success');
+    assert.equal(verdictOf(t, [REPORT('failure'), { user }, { user }]), 'failure');
     assert.equal(verdictOf(t, [REPORT('success'), { user }, 'npm test']), 'unknown');
-    assert.equal(verdictOf(t, [REPORT('success'), { user }, REPORT('failure')]), 'failure');
+    assert.equal(verdictOf(t, [REPORT('success'), { user }, 'npm test', REPORT('failure')]), 'failure');
+    assert.equal(verdictOf(t, [{ command: REPORT('success'), noResult: true }, { user }]), 'unknown');
+  }
+});
+
+test('the report must be the last tool call', (t) => {
+  assert.equal(verdictOf(t, [REPORT('success'), 'npm test']), 'unknown');
+  assert.equal(verdictOf(t, [REPORT('success'), 'npm test', REPORT('success')]), 'success');
+  const edit = { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'e', name: 'Edit', input: { file_path: 'a' } }] } };
+  assert.equal(verdictOf(t, [REPORT('success'), { raw: edit }]), 'unknown');
+});
+
+test("Claude Code's own request log, which repeats calls, is not a call", (t) => {
+  const log = { type: 'api-request-blob', hash: 'h', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tool-0', name: 'Bash', input: { command: 'cd /x && npm test' } }] } };
+  assert.equal(verdictOf(t, ['npm test', { raw: log }, REPORT('success'), { raw: log }]), 'success');
+});
+
+test('a report sent together with other tool calls does not count', (t) => {
+  for (const interleaved of [false, true]) {
+    for (const batch of [['npm test', REPORT('success')], [REPORT('success'), 'npm test'], [REPORT('success'), REPORT('success')]]) {
+      assert.equal(verdictOf(t, [{ batch, interleaved }]), 'unknown', `${batch} ${interleaved}`);
+    }
+    assert.equal(verdictOf(t, [{ batch: ['npm test', 'ls'], interleaved }, { batch: [REPORT('success')], interleaved }]), 'success');
   }
 });
 
@@ -151,6 +193,10 @@ test('a forked agent does not inherit the verdict of its parent', (t) => {
   assert.equal(verdictOf(t, [{ command: REPORT('success'), noResult: true }, forked, 'npm test']), 'unknown');
   assert.equal(verdictOf(t, [REPORT('success'), fork, 'npm test']), 'unknown');
   assert.equal(verdictOf(t, [fork, forked, REPORT('success')]), 'success');
+  // It may also finish without calling any tool.
+  assert.equal(verdictOf(t, [{ command: REPORT('success'), noResult: true }, forked]), 'unknown');
+  assert.equal(verdictOf(t, [fork, { command: REPORT('success'), noResult: true }, forked]), 'unknown');
+  assert.equal(verdictOf(t, [fork, REPORT('success'), { user: 'Your task: ...' }]), 'unknown');
 });
 
 test('without a working python3 the record and the log say why it is unknown', (t) => {
@@ -184,8 +230,53 @@ test('every copy of the instructions tells agents to report in a command of its 
   const canonical = block('hive/references/completion-contract.md');
   assert.match(canonical, /separate command/);
   assert.match(canonical, /after you have read the results/);
+  assert.match(canonical, /cancels it/);
   for (const file of ['skills/hive/skills/agent-spawn/SKILL.md', 'skills/execute/references/team-execution.md']) {
     assert.equal(block(file), canonical, file);
+  }
+});
+
+// Runs what the instructions say, word for word, in a shell like an agent's.
+test('the shipped instruction works as written once the session has started', (t) => {
+  const contract = fs.readFileSync(path.join(HOOKS, '..', 'hive', 'references', 'completion-contract.md'), 'utf8');
+  const commands = contract.match(/^ {2}bash .*$/gm).map((c) => c.trim());
+  assert.equal(commands.length, 2);
+  for (const folder of ['plain', "Ann's plugins (old) & $HOME \"x\" `id`"]) {
+    const p = project(t);
+    const plugin = path.join(path.dirname(p.dir), folder);
+    fs.mkdirSync(plugin);
+    fs.cpSync(HOOKS, path.join(plugin, 'hooks'), { recursive: true });
+    const envFile = path.join(path.dirname(p.dir), 'env.sh');
+    fs.writeFileSync(envFile, 'export OTHER=1'); // another plugin's line, no newline at its end
+    const start = (extra = { CLAUDE_ENV_FILE: envFile }) => spawnSync('bash', [path.join(plugin, 'hooks', 'session-env.sh')], {
+      input: '{}', encoding: 'utf8', cwd: p.dir, env: { ...p.env, ...extra }, timeout: 20000,
+    });
+    assert.equal(start().stdout, '');
+    const once = fs.readFileSync(envFile, 'utf8');
+    start();
+    assert.equal(fs.readFileSync(envFile, 'utf8'), once, 'a resumed session adds nothing');
+    for (const [i, verdict] of ['success', 'failure'].entries()) {
+      const shell = spawnSync('bash', ['-c', `. "$ENV_FILE"; [ "$OTHER" = 1 ] || exit 9\n${commands[i]}`], { encoding: 'utf8', cwd: p.dir, env: { ...p.env, ENV_FILE: envFile } });
+      assert.equal(shell.stdout, `Recorded: ${verdict}\n`, shell.stderr);
+      assert.equal(verdictOf(t, [commands[i]]), verdict);
+    }
+    const missing = start({ CLAUDE_ENV_FILE: '' });
+    assert.equal(missing.status, 0);
+    assert.match(missing.stdout, /HIVE_PLUGIN_ROOT/);
+    assert.ok(missing.stdout.includes(plugin), 'names the path to write out instead');
+    assert.equal(start({ CLAUDE_ENV_FILE: '/nonexistent/env.sh' }).status, 0);
+    assert.match(start({ CLAUDE_ENV_FILE: '/nonexistent/env.sh' }).stdout, /HIVE_PLUGIN_ROOT/);
+  }
+});
+
+test('the session hook is registered, and silent outside Hive projects', (t) => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(HOOKS, '..', '.claude-plugin', 'plugin.json'), 'utf8'));
+  assert.ok(manifest.hooks.SessionStart.some((g) => g.matcher === '' && g.hooks.some((h) => h.command.includes('hooks/session-env.sh'))));
+  const p = project(t, { hive: false });
+  const envFile = path.join(path.dirname(p.dir), 'env.sh');
+  for (const CLAUDE_ENV_FILE of [envFile, '']) {
+    const r = spawnSync('bash', [path.join(HOOKS, 'session-env.sh')], { input: '{}', encoding: 'utf8', cwd: p.dir, env: { ...p.env, CLAUDE_ENV_FILE } });
+    assert.deepEqual([r.status, r.stdout, fs.existsSync(envFile)], [0, '', false]);
   }
 });
 

@@ -27,7 +27,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 _FAILED = {"failed", "escalated"}
-_READ_ONLY = {"Read", "Grep", "Glob", "LS", "Agent", "Task"}
+_READ_ONLY = {"Read", "Grep", "Glob", "LS"}
+# What a shell command searches for is not something it writes.
+_SEARCH = re.compile(r"\b(?:[efz]?grep|rg|ag)\b[^\n;|&]*")
+_SHELL_WRITE = re.compile(
+    r"""\b(?:sed|perl|ruby|yq)\b[^\n;|&]*?\s(?:-\w*i|--in-?place)  # edits in place
+      | >\s*["']?(?:\$|[^\s"';|&]*\.ya?ml)                         # writes a YAML file or "$file"
+      | \btee\b
+      | write_text|writeFile|\.write\(|dump\(                      # Python or Node
+    """,
+    re.VERBOSE,
+)
 _RECORD_NAME = re.compile(r"[0-9a-f]{12}-[0-9a-f]{8}\.yaml")
 
 
@@ -61,9 +71,15 @@ def _claims(transcript_path: str) -> list[tuple[str, str]]:
                     used = block.get("input")
                     if not isinstance(used, dict) or block.get("name") in _READ_ONLY:
                         continue
-                    text = json.dumps(used)
+                    path = str(used.get("file_path") or "")
+                    if path:
+                        text = json.dumps(used)
+                    else:  # only shell commands, and only those that write
+                        text = _SEARCH.sub("", str(used.get("command") or ""))
+                        if not _SHELL_WRITE.search(text):
+                            continue
                     if "in_progress" in text:
-                        found.append((str(used.get("file_path") or ""), text))
+                        found.append((path, text))
     except OSError:
         pass
     return found

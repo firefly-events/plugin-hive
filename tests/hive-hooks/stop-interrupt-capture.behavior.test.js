@@ -120,6 +120,11 @@ test('an idle second session does not record a story another session is running'
   const looks = [
     { name: 'Read', input: { file_path: file } },
     { name: 'Bash', input: { command: `cat ${file}` } },
+    { name: 'Bash', input: { command: `grep -n in_progress ${file} 2>/dev/null` } },
+    { name: 'Bash', input: { command: `grep -rn "status: in_progress" .pHive/epics | grep s1 > found.txt 2>&1` } },
+    { name: 'Bash', input: { command: `grep -c in_progress ${file} && sed -i 's/a/b/' notes.md` } },
+    { name: 'Bash', input: { command: `sed -n '/in_progress/p' ${file}` } },
+    { name: 'TodoWrite', input: { todos: [{ content: 'look at s1', status: 'in_progress' }] } },
     { name: 'Edit', input: { file_path: file, old_string: 'title: T', new_string: 'title: Better' } },
     { name: 'Edit', input: { file_path: file.replace('s1.yaml', 's11.yaml'), new_string: 'status: in_progress' } },
     { name: 'Bash', input: { command: 'sed -i s/pending/in_progress/ .pHive/epics/e1/stories/s1-b.yaml' } },
@@ -134,10 +139,20 @@ test('an idle second session does not record a story another session is running'
 });
 
 test('a story started from a shell command is recorded too', (t) => {
-  const p = project(t);
-  p.story('in_progress');
-  p.stop(p.session('a', [{ name: 'Bash', input: { command: 'for s in s1 s2; do sed -i "s/^status: .*/status: in_progress/" .pHive/epics/e1/stories/$s.yaml; done' } }]));
-  assert.equal(p.records().length, 1);
+  for (const command of [
+    'for s in s1 s2; do sed -i "s/^status: .*/status: in_progress/" .pHive/epics/e1/stories/$s.yaml; done',
+    "sed -E -i.bak 's/pending/in_progress/' .pHive/epics/e1/stories/s1.yaml",
+    "perl -pi -e 's/pending/in_progress/' .pHive/epics/e1/stories/s1.yaml",
+    `yq -i '.status = "in_progress"' .pHive/epics/e1/stories/s1.yaml`,
+    "sed 's/pending/in_progress/' s1.yaml > new.yaml && mv new.yaml s1.yaml",
+    'cat > ".pHive/epics/e1/stories/s1.yaml" <<EOF\nid: s1\nstatus: in_progress\nEOF',
+    `python3 - <<'E'\np = Path('stories/s1.yaml')\np.write_text(p.read_text().replace('pending', 'in_progress'))\nE`,
+  ]) {
+    const p = project(t);
+    p.story('in_progress');
+    p.stop(p.session('a', [{ name: 'Bash', input: { command } }]));
+    assert.equal(p.records().length, 1, command);
+  }
 });
 
 test('once the story has ended, any session clears the record', (t) => {

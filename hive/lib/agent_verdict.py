@@ -11,10 +11,11 @@ A report counts only when
   text is there whether or not the tests passed;
 * its result shows that it ran: no error, no denial, and the script's own
   ``Recorded: <verdict>``; and
-* nothing asked the agent for more afterwards. A new message, which is also how
-  a fork's own task begins, starts a new piece of work.
+* it is the agent's last tool call, and was not sent together with others, whose
+  results the agent could not have read yet.
 
-The last attempt decides: one that does not count also cancels an older report.
+So a message after the report changes nothing by itself, but once the agent works
+on it, it has to report again. A fork starts without its parent's report.
 
 Usage: agent_verdict.py <agent-transcript.jsonl>
 """
@@ -25,16 +26,17 @@ import json
 import re
 import sys
 
-_SCRIPT = "write-task-status.sh"
-# The path may not hold anything that runs another command: no quotes, `...`,
-# $(...), ; | & or newline. Without quotes it cannot hold a space either.
-_ROOT = r"(?:\$\{CLAUDE_PLUGIN_ROOT\}|\$CLAUDE_PLUGIN_ROOT)?"
-_SAFE = r"[^\"'`$;|&<>()\n]*"
-_BARE = r"[^\"'`$;|&<>()\s]*"
-_END = r"hooks/write-task-status\.sh"
+# The path may not hold anything that runs another command. Between double quotes
+# that is ` and $ (except our own variable). Without quotes it is anything special
+# to the shell, unless escaped with a backslash.
+_ROOT = r"(?:\$\{(?:HIVE|CLAUDE)_PLUGIN_ROOT\}|\$(?:HIVE|CLAUDE)_PLUGIN_ROOT)?"
+_DOUBLE = r"[^\"`$\n]*"
+_SINGLE = r"(?:[^'\n]|'\\'')*"
+_BARE = r"(?:[^\"'`$;|&<>()\s\\]|\\[^\n])*"
+_END = r"hooks[\\/]write-task-status\.sh"
 _REPORT = re.compile(
     r"\s*(?:bash\s+)?"
-    rf"(?:\"{_ROOT}{_SAFE}{_END}\"|'{_SAFE}{_END}'|{_ROOT}{_BARE}{_END})"
+    rf"(?:\"{_ROOT}{_DOUBLE}{_END}\"|'{_SINGLE}{_END}'|{_ROOT}{_BARE}{_END})"
     r"[ \t]+(?P<q>[\"']?)(?P<verdict>success|failure)(?P=q)\s*"
 )
 
@@ -48,7 +50,10 @@ def _text(content: object) -> str:
 
 def reported_verdict(transcript_path: str) -> str | None:
     verdict = None
-    waiting: dict[str, str] = {}  # tool call id -> verdict, until its result arrives
+    report: tuple[object, str] | None = None  # (tool call id, verdict) without its result
+    unanswered: set[object] = set()  # every tool call without its result
+    last_turn: object = None  # message id of the latest tool call
+    forked = False  # until the fork's own task, entries belong to its parent
     try:
         with open(transcript_path, encoding="utf-8", errors="replace") as fh:
             for line in fh:
@@ -56,46 +61,50 @@ def reported_verdict(transcript_path: str) -> str | None:
                     entry = json.loads(line)
                     kind = entry.get("type")
                     message = entry.get("message")
-                    content = message.get("content") if isinstance(message, dict) else None
+                    message = message if isinstance(message, dict) else {}
                 except (AttributeError, ValueError):
                     continue
-                blocks = content if isinstance(content, list) else []
-                blocks = [b for b in blocks if isinstance(b, dict)]
+                content = message.get("content")
+                blocks = [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
 
                 if kind == "assistant":
                     for block in blocks:
+                        if block.get("type") != "tool_use":
+                            continue
+                        # Calls of one turn share a message id; each is its own entry.
+                        turn = message.get("id")
+                        alone = not unanswered and (turn is None or turn != last_turn)
+                        last_turn = turn
+                        unanswered.add(block.get("id"))
+                        verdict = report = None
                         used = block.get("input")
                         command = used.get("command") if isinstance(used, dict) else None
-                        if (
-                            block.get("type") != "tool_use"
-                            or not isinstance(command, str)
-                            or _SCRIPT not in command
-                        ):
-                            continue
-                        verdict = None
-                        waiting.clear()
-                        report = _REPORT.fullmatch(command)
-                        if report:
-                            waiting[str(block.get("id"))] = report["verdict"]
+                        found = _REPORT.fullmatch(command) if isinstance(command, str) else None
+                        if found and alone:
+                            report = (block.get("id"), found["verdict"])
                 elif kind == "user":
-                    for block in blocks:
-                        if block.get("type") != "tool_result":
-                            continue
-                        said = waiting.pop(str(block.get("tool_use_id")), None)
-                        if (
-                            said
-                            and not block.get("is_error")
-                            and f"Recorded: {said}" in _text(block.get("content")).splitlines()
-                        ):
-                            verdict = said
-                    if isinstance(content, str) or any(
-                        b.get("type") != "tool_result" for b in blocks
-                    ):
-                        verdict = None
-                        waiting.clear()
+                    results = [b for b in blocks if b.get("type") == "tool_result"]
+                    for block in results:
+                        unanswered.discard(block.get("tool_use_id"))
+                        if report and report[0] == block.get("tool_use_id"):
+                            said = f"Recorded: {report[1]}"
+                            if (
+                                not block.get("is_error")
+                                and said in _text(block.get("content")).splitlines()
+                            ):
+                                verdict = report[1]
+                            report = None
+                    if isinstance(content, str) or len(results) < len(blocks):
+                        # Calls still open were interrupted by this message.
+                        report = None
+                        unanswered.clear()
+                        # A fork's own task arrives with its parent's last result.
+                        if results:
+                            verdict = None
+                        if forked:
+                            verdict, forked = None, False
                 elif kind == "fork-context-ref":
-                    verdict = None
-                    waiting.clear()
+                    verdict, report, forked = None, None, True
     except OSError:
         return None
     return verdict
