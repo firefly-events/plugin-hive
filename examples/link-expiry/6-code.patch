@@ -1,0 +1,235 @@
+diff --git a/README.md b/README.md
+index ab22c55..2fbdcf6 100644
+--- a/README.md
++++ b/README.md
+@@ -2,8 +2,10 @@
+ 
+ A tiny link shortener. No dependencies, in-memory store.
+ 
+-- `POST /links` with `{"url": "https://..."}` returns `{code, url}`
+-- `GET /:code` redirects
+-- `GET /links/:code` returns stats
++- `POST /links` with `{"url": "https://..."}` returns `{code, url}`. Add an
++  optional `"ttlSeconds"` (a positive integer) to make the link expire; without
++  it the link never expires.
++- `GET /:code` redirects, or answers 410 once the link has expired
++- `GET /links/:code` returns stats, or answers 410 once the link has expired
+ 
+ Run `npm start`, test with `npm test`.
+diff --git a/src/server.js b/src/server.js
+index 9a1cdb4..ca8444f 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,6 +1,6 @@
+ import http from 'node:http';
+ import { pathToFileURL } from 'node:url';
+-import { LinkStore } from './store.js';
++import { LinkStore, isExpired } from './store.js';
+ 
+ const MAX_BODY = 10_000;
+ 
+@@ -28,7 +28,12 @@ function isHttpUrl(value) {
+ 
+ export function createServer(store = new LinkStore()) {
+   return http.createServer(async (req, res) => {
+-    const { pathname } = new URL(req.url, 'http://localhost');
++    let pathname;
++    try {
++      ({ pathname } = new URL(req.url, 'http://localhost'));
++    } catch {
++      return sendJson(res, 400, { error: 'invalid request target' });
++    }
+ 
+     if (req.method === 'POST' && pathname === '/links') {
+       let body;
+@@ -40,23 +45,32 @@ export function createServer(store = new LinkStore()) {
+       if (!isHttpUrl(body?.url)) {
+         return sendJson(res, 400, { error: 'url must be http or https' });
+       }
+-      const link = store.create(body.url);
++      const { url, ttlSeconds } = body;
++      if (
++        Object.hasOwn(body, 'ttlSeconds') &&
++        !(Number.isSafeInteger(ttlSeconds) && ttlSeconds > 0)
++      ) {
++        return sendJson(res, 400, { error: 'ttlSeconds must be a positive integer' });
++      }
++      const link = store.create(url, ttlSeconds);
+       return sendJson(res, 201, { code: link.code, url: link.url });
+     }
+ 
+     const stats = pathname.match(/^\/links\/([\w-]+)$/);
+     if (req.method === 'GET' && stats) {
+       const link = store.get(stats[1]);
+-      return link
+-        ? sendJson(res, 200, link)
+-        : sendJson(res, 404, { error: 'not found' });
++      if (!link) return sendJson(res, 404, { error: 'not found' });
++      if (isExpired(link)) return sendJson(res, 410, { error: 'link expired' });
++      return sendJson(res, 200, link);
+     }
+ 
+     const redirect = pathname.match(/^\/([\w-]+)$/);
+     if (req.method === 'GET' && redirect) {
+-      const link = store.hit(redirect[1]);
++      const link = store.get(redirect[1]);
+       if (!link) return sendJson(res, 404, { error: 'not found' });
+-      res.writeHead(302, { location: link.url });
++      if (isExpired(link)) return sendJson(res, 410, { error: 'link expired' });
++      store.hit(link.code);
++      res.writeHead(302, { location: new URL(link.url).href });
+       return res.end();
+     }
+ 
+diff --git a/src/store.js b/src/store.js
+index f56d80f..d6fb932 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -1,14 +1,21 @@
+ import { randomBytes } from 'node:crypto';
+ 
++export function isExpired(link) {
++  return link.expiresAt !== null && Date.now() >= link.expiresAt;
++}
++
+ export class LinkStore {
+   #links = new Map();
+ 
+-  create(url) {
++  create(url, ttlSeconds) {
+     let code;
+     do {
+       code = randomBytes(4).toString('base64url');
+     } while (this.#links.has(code));
+-    const link = { code, url, createdAt: Date.now(), hits: 0 };
++    const createdAt = Date.now();
++    const expiresAt =
++      ttlSeconds === undefined ? null : createdAt + ttlSeconds * 1000;
++    const link = { code, url, createdAt, expiresAt, hits: 0 };
+     this.#links.set(code, link);
+     return link;
+   }
+diff --git a/test/server.test.js b/test/server.test.js
+index 96def5a..ffb4e93 100644
+--- a/test/server.test.js
++++ b/test/server.test.js
+@@ -1,6 +1,8 @@
+ import { test, before, after } from 'node:test';
+ import assert from 'node:assert/strict';
++import http from 'node:http';
+ import { createServer } from '../src/server.js';
++import { LinkStore } from '../src/store.js';
+ 
+ let server;
+ let base;
+@@ -46,3 +48,110 @@ test('rejects invalid JSON', async () => {
+ test('unknown code is 404', async () => {
+   assert.equal((await fetch(`${base}/nope`)).status, 404);
+ });
++
++// fetch rewrites some raw targets, and a crashed handler never answers.
++const send = (path, method = 'GET') =>
++  new Promise((resolve, reject) => {
++    const signal = AbortSignal.timeout(1000);
++    http
++      .request(base, { path, method, signal }, async (res) => {
++        let body = '';
++        for await (const chunk of res) body += chunk;
++        resolve({ status: res.statusCode, headers: res.headers, body });
++      })
++      .on('error', reject)
++      .end();
++  });
++
++for (const target of ['//', '///', '//[', '/\\', '//:0/x', 'http://[']) {
++  test(`answers 400 to the request target ${target}`, async () => {
++    for (const method of ['GET', 'POST']) {
++      const res = await send(target, method);
++      assert.equal(res.status, 400);
++      assert.deepEqual(JSON.parse(res.body), { error: 'invalid request target' });
++    }
++  });
++}
++
++test('still creates links after bad request targets', async () => {
++  assert.equal((await post({ url: 'https://example.com' })).status, 201);
++});
++
++test('encodes a non-Latin url in the redirect but not in stats', async () => {
++  const url = 'https://example.com/日本';
++  const { code } = await (await post({ url })).json();
++
++  const hop = await send(`/${code}`);
++  assert.equal(hop.status, 302);
++  assert.equal(hop.headers.location, 'https://example.com/%E6%97%A5%E6%9C%AC');
++
++  const stats = await send(`/links/${code}`);
++  assert.equal(JSON.parse(stats.body).url, url);
++});
++
++const create = async (fields) =>
++  (await post({ url: 'https://example.com', ...fields })).json();
++
++const setClock = (t, ms) => t.mock.method(Date, 'now', () => ms);
++
++test('a link with a ttl works until it expires, then answers 410', async (t) => {
++  const { code } = await create({ ttlSeconds: 60 });
++  const { createdAt } = JSON.parse((await send(`/links/${code}`)).body);
++
++  setClock(t, createdAt + 59_999);
++  assert.equal((await send(`/${code}`)).status, 302);
++  assert.equal((await send(`/links/${code}`)).status, 200);
++
++  setClock(t, createdAt + 60_000);
++  for (const path of [`/${code}`, `/links/${code}`]) {
++    const res = await send(path);
++    assert.equal(res.status, 410);
++    assert.deepEqual(JSON.parse(res.body), { error: 'link expired' });
++  }
++});
++
++test('a link without a ttl never expires', async (t) => {
++  const { code } = await create();
++
++  setClock(t, Date.now() + 300 * 365 * 24 * 60 * 60 * 1000);
++  assert.equal((await send(`/${code}`)).status, 302);
++  const stats = JSON.parse((await send(`/links/${code}`)).body);
++  assert.equal(stats.expiresAt, null);
++});
++
++test('does not count a hit on an expired link', async (t) => {
++  const store = new LinkStore();
++  const own = createServer(store);
++  await new Promise((resolve) => own.listen(0, '127.0.0.1', resolve));
++  t.after(() => own.close());
++  const { code, expiresAt } = store.create('https://example.com', 60);
++  const hop = () =>
++    fetch(`http://127.0.0.1:${own.address().port}/${code}`, { redirect: 'manual' });
++
++  assert.equal((await hop()).status, 302);
++  setClock(t, expiresAt);
++  assert.equal((await hop()).status, 410);
++  assert.equal(store.get(code).hits, 1);
++});
++
++for (const ttl of ['null', '0', '-1', '1.5', '"60"', 'true', '1e400']) {
++  test(`rejects ttlSeconds ${ttl}`, async () => {
++    // Raw text, because JSON.stringify turns Infinity into null.
++    const body = `{"url":"https://example.com","ttlSeconds":${ttl}}`;
++    const res = await fetch(`${base}/links`, { method: 'POST', body });
++    assert.equal(res.status, 400);
++    assert.deepEqual(await res.json(), {
++      error: 'ttlSeconds must be a positive integer',
++    });
++  });
++}
++
++test('answers a ttl link with only code and url', async () => {
++  const res = await post({ url: 'https://example.com', ttlSeconds: 60 });
++  assert.equal(res.status, 201);
++  assert.deepEqual(Object.keys(await res.json()), ['code', 'url']);
++});
++
++test('unknown code is 404 on stats', async () => {
++  assert.equal((await send('/links/nope')).status, 404);
++});

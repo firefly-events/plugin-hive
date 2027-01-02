@@ -2,13 +2,16 @@
 
 Canonical source for the `SubagentStop` completion-marker instruction.
 `hooks/notify-agent-complete.sh` is the only hook bound to `SubagentStop`, and
-it derives its verdict solely from a self-written
-`<cwd>/.hive-task-status.json` marker (no exit-status field exists in the
-payload). Every prompt-assembly path that dispatches work over the
+it derives its verdict solely from the agent's own transcript: the last
+`write-task-status.sh` command, if it ran on its own, without error, and as the
+agent's last tool call (no exit-status field exists in the payload; exact rules in
+`hive/lib/agent_verdict.py`). Every prompt-assembly path that dispatches work over the
 `Agent(name:)` tmux backend — whether a solo spawn or a named-teammate spawn
 inside a team description — MUST append this block, verbatim, as part of the
 assembled prompt, or the dispatched agent has no way to record a verdict and
-`notify-agent-complete.sh` defaults to `failure`.
+`notify-agent-complete.sh` records `unknown`.
+Every reader must treat `unknown` as "not done": check the evidence or ask,
+and never merge, advance or close on it.
 
 **Consumers (keep byte-identical to the block below — drift between copies
 silently reintroduces the wr-5 signal-poisoning gap in whichever copy falls
@@ -24,11 +27,21 @@ path at all — carve-out, not fixed).
 
 ```
 ## Completion Contract
-Before you finish, as your LAST action, run exactly one of:
-  bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
-  bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
+Before you finish, after you have read the results of your checks, run exactly
+one of these as your LAST action, as a separate command with nothing else in it:
+  bash "${HIVE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
+  bash "${HIVE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
 Use "success" only if every acceptance criterion for this task was met and
-all required tests pass. Use "failure" otherwise. A missing marker is always
-read downstream as failure, never success — so skipping this step silently
-fails the story even if your work was correct.
+all required tests pass. Use "failure" otherwise. Do not chain it to another
+command (no &&, ||, ; or if) and do not send it together with other tool calls:
+such a report is not counted. Write your records and send your messages first:
+any tool call after the report cancels it. If you are given more work
+afterwards, report again when that is done. If you skip this step the result is
+recorded as unknown, and the story is not counted as done even if your work was
+correct.
 ```
+
+`HIVE_PLUGIN_ROOT` comes from `hooks/session-env.sh`, which runs when a session
+starts in a Hive project. If it is empty in your shell (for example because
+kickoff ran in this same session), write the plugin's full path in the block
+instead, or the agent cannot report.

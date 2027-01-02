@@ -1,0 +1,106 @@
+id: survive-bad-input
+epic: link-expiry
+title: Answer bad request targets and non-Latin links instead of crashing
+status: pending
+complexity: low
+methodology: classic
+wave: W0
+action_id: LE-01
+depends_on: []
+
+description: |
+  Stop two kinds of client input from ending the server process.
+
+  1. `new URL(req.url, 'http://localhost')` at src/server.js:31 throws on targets
+     such as `//`. The handler is async, so the throw is an unhandled rejection
+     and Node exits with ERR_INVALID_URL.
+  2. src/server.js:59 writes the stored URL into the `location` header as typed.
+     A URL such as https://example.com/日本 is accepted by POST /links, then its
+     first visit exits the process with ERR_INVALID_CHAR.
+
+  DO
+  - Wrap only the URL parse in try/catch and answer 400
+    {"error": "invalid request target"} through sendJson.
+  - Send `new URL(link.url).href` as the location.
+  - Send raw targets in tests with node:http `request({ path })` and a timeout.
+    fetch rewrites some of these targets before sending them.
+
+  DO NOT
+  - Special-case `//`, or add a catch-all around the handler.
+  - Change the `url` that is stored or returned by POST and stats.
+  - Add ttlSeconds or anything else from link-ttl.
+  - Add dependencies.
+
+acceptance_criteria:
+  - "Given a running server, when GET or POST is sent to //, ///, //[, /\\, //:0/x or http://[, then the response is 400 with {\"error\": \"invalid request target\"}"
+  - "Given a server that has answered those requests, when POST /links is sent with a valid url, then it answers 201"
+  - "Given a link created for https://example.com/日本, when GET /:code is sent, then it answers 302 with location https://example.com/%E6%97%A5%E6%9C%AC and the server keeps answering"
+  - "Given that same link, when GET /links/:code is sent, then url is https://example.com/日本 as typed"
+  - "npm test passes, including the five existing tests unchanged"
+
+metric:
+  applies: false
+  justification: "This removes two process crashes, which the tests prove directly, and linkshort collects no metrics that could show a trend."
+
+steps:
+  - id: implement
+    description: Guard the URL parse and encode the redirect location in src/server.js.
+    agent: backend-developer
+  - id: test
+    description: Add tests for every acceptance criterion to test/server.test.js and run npm test.
+    agent: tester
+    depends_on: [implement]
+  - id: review
+    description: Review the change and tests against the acceptance criteria and the DO NOT list.
+    agent: reviewer
+    depends_on: [test]
+  - id: integrate
+    description: Commit to feat/link-expiry. The repo has no remote, so there is nothing to push.
+    agent: backend-developer
+    depends_on: [review]
+
+context:
+  codebase: linkshort
+  tech_stack: {language: javascript, runtime: "node >=20", tests: "node:test"}
+  verification_commands: [npm test]
+  key_files:
+    - path: src/server.js
+      purpose: Holds both faults, at lines 31 and 59
+    - path: test/server.test.js
+      purpose: Existing HTTP tests to extend
+
+files_to_modify:
+  - file: src/server.js
+    change: Guard the URL parse; encode the redirect location
+  - file: test/server.test.js
+    change: Add raw-target and non-Latin redirect tests
+
+code_examples:
+  - title: Existing parse-and-answer-400 pattern to follow
+    file: src/server.js
+    snippet: |
+      try {
+        body = await readJson(req);
+      } catch {
+        return sendJson(res, 400, { error: 'invalid JSON body' });
+      }
+
+design_decisions:
+  - decision: A target that cannot be parsed answers 400, not 404
+    rationale: The request itself is invalid. Confirmed by the user.
+  - decision: Encode the location instead of rejecting the URL
+    rationale: The links are valid and should work. Confirmed by the user.
+
+cross_cutting: []  # documentation: checked, README describes neither behaviour, so nothing goes stale
+
+risks:
+  - severity: low
+    description: A link to https://example.com now redirects to https://example.com/
+    mitigation: It is the same address. The existing redirect test uses a URL with a path and is unaffected.
+
+references:
+  - path: .pHive/CONTEXT.md
+    relevant_excerpt: |
+      - No runtime dependencies; use Node built-ins.
+      - Every behaviour has a test.
+      - Errors are JSON in the form `{error}`.

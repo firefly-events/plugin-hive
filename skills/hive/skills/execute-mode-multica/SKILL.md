@@ -300,6 +300,8 @@ const terminal = await pollTaskUntilTerminal({
 }
 ```
 
+When Multica says `completed` but an agent-complete marker shows that the agent stopped without reporting, the result is `status: 'unknown'`. Treat it as not done: its episode marker is written as `failed`, with the reason in `notes`.
+
 A timeout-cancelled story returns `status: 'cancelled'` and `notes: 'timeout after Ns'`; transport failure after 3 consecutive errors throws `TRANSPORT` (caller catches per-story and writes a failure marker — see Failure modes).
 
 **wr-5 investigation finding — out of reach for the `SubagentStop` completion
@@ -310,7 +312,7 @@ Multica-managed session (its own top-level agent run, not a subagent of the
 orchestrator's session — the same shape as this very `/execute` run when
 launched via Multica), so `SubagentStop` structurally cannot fire for it.
 `pollTaskUntilTerminal` above (issue status via the Multica API) IS this
-path's completion signal and is unrelated to `.hive-task-status.json` /
+path's completion signal and is unrelated to `hooks/write-task-status.sh` /
 `hooks/notify-agent-complete.sh`. Confirmed against `hive/lib/dag_executor/
 executor/handlers/agent.py`'s `MulticaAgentSpawn`, which drives the same
 dispatch+poll shape from the Python DAG executor. See

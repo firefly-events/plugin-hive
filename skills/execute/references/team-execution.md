@@ -30,14 +30,24 @@ ${HIVE_STATE_DIR}/episodes/{epic-id}/{story-id}/. When this story
 completes, report back.
 
 ## Completion Contract
-Before you finish, as your LAST action, run exactly one of:
-  bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
-  bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
+Before you finish, after you have read the results of your checks, run exactly
+one of these as your LAST action, as a separate command with nothing else in it:
+  bash "${HIVE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
+  bash "${HIVE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
 Use "success" only if every acceptance criterion for this task was met and
-all required tests pass. Use "failure" otherwise. A missing marker is always
-read downstream as failure, never success — so skipping this step silently
-fails the story even if your work was correct.
+all required tests pass. Use "failure" otherwise. Do not chain it to another
+command (no &&, ||, ; or if) and do not send it together with other tool calls:
+such a report is not counted. Write your records and send your messages first:
+any tool call after the report cancels it. If you are given more work
+afterwards, report again when that is done. If you skip this step the result is
+recorded as unknown, and the story is not counted as done even if your work was
+correct.
 ```
+
+`HIVE_PLUGIN_ROOT` comes from `hooks/session-env.sh`, which runs when a session
+starts in a Hive project. If it is empty in your shell (for example because
+kickoff ran in this same session), write the plugin's full path in the block
+instead, or the agent cannot report.
 
 Rules for generating each per-story prompt:
 - Emit exactly one prompt per story, addressed to that single story only — never name a second story's scope inside a teammate's prompt. Use the story ID as the teammate name.
@@ -117,8 +127,10 @@ Every 10 seconds:
   for each active surface:
     - First check for the s1 SubagentStop marker:
       ${HIVE_STATE_DIR}/agent-complete/<agent_id>/complete.json
-      If present: mark complete/failed per its `verdict`, check dependents,
-      and skip the scrollback scan for this surface this tick.
+      If present with `verdict` success or failure: mark complete/failed, check
+      dependents, and skip the scrollback scan for this surface this tick.
+      If `verdict` is unknown: the agent never reported. Do NOT mark it
+      complete; use the scan below, then the story's episode markers and commit.
       (wr-5: cmux panes launch `claude` in an interactive terminal pane, not
       via the `Agent` tool, so `SubagentStop` does not bind here in practice —
       this check is a defensive fast path in case that ever changes, not a
