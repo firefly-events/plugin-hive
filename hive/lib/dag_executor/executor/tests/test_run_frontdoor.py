@@ -214,8 +214,35 @@ def test_in_session_modes_mean_local_for_the_runner(mode, tmp_path):
     assert resolve_spawn_binding(env={"HIVE_EXECUTION_MODE": mode}, repo_root=tmp_path)[0] == "local"
 
 
-def test_mode_the_runner_cannot_provide_is_refused(tmp_path):
-    """Asking for an isolated container must never quietly run on the host."""
-    _write_mode(tmp_path / "hive.config.yaml", "sandcastle")
+@pytest.mark.parametrize(
+    "mode", ["sandcastle", "cc-workflows", "sessions", "team-cmux", "hive-dag", "multca"]
+)
+@pytest.mark.parametrize("where", ["root", "consumer", "env", "old env", "planning"])
+def test_mode_this_runner_does_not_own_means_local_with_a_warning(
+    tmp_path, caplog, mode, where
+):
+    """These were ignored before the setting was shared (#363); they must not crash."""
+    env, flow = {}, "execution"
+    if where == "root":
+        _write_mode(tmp_path / "hive.config.yaml", mode)
+    elif where == "consumer":
+        _write_mode(tmp_path / ".pHive" / "hive.config.yaml", mode)
+    elif where == "planning":
+        flow = "planning"
+        (tmp_path / "hive.config.yaml").write_text(f"planning:\n  mode: {mode}\n")
+    else:
+        env = {"HIVE_EXECUTION_MODE" if where == "env" else "HIVE_EXECUTE_MODE": mode}
+    name, _ = resolve_spawn_binding(env=env, repo_root=tmp_path, flow=flow)
+    assert name == "local"
+    assert mode in caplog.text and "directly on this machine" in caplog.text
+
+
+def test_binding_asked_for_by_name_must_exist(tmp_path):
     with pytest.raises(ValueError, match="sandcastle"):
-        resolve_spawn_binding(env={}, repo_root=tmp_path)
+        resolve_spawn_binding("sandcastle", env={}, repo_root=tmp_path)
+
+
+def test_known_modes_do_not_warn(tmp_path, caplog):
+    for mode in ("local", "auto", "team", "sequential"):
+        resolve_spawn_binding(env={"HIVE_EXECUTION_MODE": mode}, repo_root=tmp_path)
+    assert not caplog.text

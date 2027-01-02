@@ -197,6 +197,8 @@ Precedence (highest → lowest):
 3. `planning.mode` / `execution.mode` in `hive.config.yaml`, then in `.pHive/hive.config.yaml`
 4. Default: `local` (shells `claude --print` in-process)
 
+The graph runner treats any value other than `multica` as `local` and logs a warning if it does not know it. In local mode the gate asks Git whether each implement step changed the project; see [Local mode](docs/operations-guide.md#local-mode-what-the-gate-checks) for its limits and for stories that change nothing.
+
 ### Operational prerequisites
 
 Before enabling Multica mode:

@@ -20,12 +20,14 @@ from __future__ import annotations
 
 import json
 import subprocess
+import threading
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from ..errors import AgentHandlerError
-from ..tree_state import tree_changed, tree_fingerprint
+from ..tree_state import claim_folder, tree_changed, tree_fingerprint
 
 
 # Spawn-supplied metadata keys (commit/task bookkeeping derived from the agent's
@@ -85,6 +87,33 @@ def _output_contract_preamble(output_names: list[str]) -> str:
         "until it exists with every key.\n\n"
         "---\n\n"
     )
+
+
+# Appended to the brief of a local step whose change Hive checks in Git (#361).
+_NOTHING_TO_DO_NOTE = (
+    "## If there is nothing to change\n\n"
+    "Hive checks in Git that this step changed the project. If your part of the "
+    "story is already in place and needs no change, add the key `nothing_to_do` "
+    "to your JSON object, with the reason in one sentence. The reason is shown to "
+    "the user. Never use it for work you could not finish."
+)
+
+
+def _reason(value: Any) -> str | None:
+    """A reason is text. ``true`` or an empty string explains nothing."""
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def _story_expects_no_change(story: Any) -> str | None:
+    """The story's ``no_change_expected`` reason, from its spec (mapping or YAML)."""
+    if isinstance(story, str) and "no_change_expected" in story:
+        import yaml
+
+        try:
+            story = yaml.safe_load(story)
+        except yaml.YAMLError:
+            return None
+    return _reason(story.get("no_change_expected")) if isinstance(story, dict) else None
 
 
 @dataclass
@@ -183,6 +212,8 @@ class LocalAgentSpawn:
         # The driver may run anywhere; the agent has to work in the project the
         # gates check. None keeps the driver's own folder.
         self._repo_root = Path(repo_root) if repo_root is not None else None
+        # True while run() holds the checkout for the whole run (claim_folder).
+        self.folder_claimed = False
 
     @property
     def work_root(self) -> Path:
@@ -969,6 +1000,9 @@ class AgentHandler:
         self._plugin_root = (
             Path(plugin_root).resolve() if plugin_root is not None else None
         )
+        # Implement steps of one run take turns, so each one's change is its own.
+        self._tree_lock = threading.Lock()
+        self._changed_steps: set[tuple[str, str]] = set()
 
     def _read_step_file(self, step_file: str) -> str:
         """Read the step_file's content verbatim. No transformation.
@@ -1030,6 +1064,46 @@ class AgentHandler:
         inputs: dict[str, Any],
         run_id: str,
     ) -> NodeOutput:
+        # A local agent's claim is not evidence (#361). For a step that declares
+        # `tree_changed`, ask Git before and after; the /execute gates read it.
+        spawn = self._spawn
+        if not isinstance(spawn, LocalAgentSpawn) or not any(
+            getattr(o, "name", None) == "tree_changed"
+            for o in (getattr(node, "outputs", None) or [])
+        ):
+            return self._handle(node, inputs, run_id)
+
+        claim = nullcontext() if spawn.folder_claimed else claim_folder(spawn.work_root)
+        with self._tree_lock, claim:
+            before = tree_fingerprint(spawn.work_root)
+            result = self._handle(node, inputs, run_id, note=_NOTHING_TO_DO_NOTE)
+            changed = tree_changed(before, tree_fingerprint(spawn.work_root))
+
+        step = (run_id, node.id)
+        if changed:
+            self._changed_steps.add(step)
+        # A gate may run the step again; the second try can find the work done.
+        answer: Any = step in self._changed_steps
+        if not answer:
+            expected = _story_expects_no_change(inputs.get("story_spec"))
+            reason = expected or _reason(result.outputs.get("nothing_to_do"))
+            if reason:
+                answer = {
+                    "changed": False,
+                    "reason": reason,
+                    "said_by": "story" if expected else "agent",
+                }
+        # Git's answer replaces anything the agent said about it.
+        result.outputs = {**result.outputs, "tree_changed": answer}
+        return result
+
+    def _handle(
+        self,
+        node: Any,
+        inputs: dict[str, Any],
+        run_id: str,
+        note: str = "",
+    ) -> NodeOutput:
         if not isinstance(node.agent, str) or not node.agent:
             raise AgentHandlerError(
                 f"node {node.id!r} has no agent string for AgentHandler"
@@ -1052,13 +1126,6 @@ class AgentHandler:
         # an empty one is intentional. (NOT keyed off the forced_stop interrupt
         # marker: it says a story was left running, not that an agent failed.)
         is_multica = isinstance(self._spawn, MulticaAgentSpawn)
-        # A local agent's claim is not evidence (#361). For a step that declares
-        # `tree_changed`, ask Git before and after; the /execute gates read it.
-        checks_tree = isinstance(self._spawn, LocalAgentSpawn) and any(
-            getattr(o, "name", None) == "tree_changed"
-            for o in (getattr(node, "outputs", None) or [])
-        )
-        tree_before = tree_fingerprint(self._spawn.work_root) if checks_tree else None
         semantic_outputs = [
             getattr(o, "name", None)
             for o in (getattr(node, "outputs", None) or [])
@@ -1079,6 +1146,8 @@ class AgentHandler:
             effective_step_file = (
                 _output_contract_preamble(semantic_outputs) + step_file_content
             )
+        elif note:
+            effective_step_file = f"{step_file_content}\n\n{note}".lstrip()
 
         def _filled(o: dict[str, Any]) -> int:
             return sum(1 for n in semantic_outputs if not _output_is_empty(o.get(n)))
@@ -1183,13 +1252,6 @@ class AgentHandler:
                 story_id=story_id,
                 slug=insight_slug,
                 run_id=run_id,
-            )
-
-        # Git's answer replaces anything the agent said about it.
-        if checks_tree:
-            outputs = dict(outputs)
-            outputs["tree_changed"] = tree_changed(
-                tree_before, tree_fingerprint(self._spawn.work_root)
             )
 
         return NodeOutput(outputs=outputs)

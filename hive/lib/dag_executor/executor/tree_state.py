@@ -4,6 +4,14 @@ Local agents work straight in the project folder, so there is no fetched commit
 to prove they did anything (the Multica path has one). The agent handler takes a
 fingerprint before and after each local agent step and the /execute gates read
 the answer.
+
+That only works while one agent at a time writes in the checkout, so
+``claim_folder`` keeps a second local run out of it.
+
+What Git does not show here is not seen: files Git ignores, Hive's own state
+folder, commits in another worktree or branch, edits in a submodule that was
+already dirty, and files in an untracked nested repository. In the other
+direction, any file and even an empty commit counts as a change.
 """
 
 from __future__ import annotations
@@ -11,9 +19,18 @@ from __future__ import annotations
 import hashlib
 import os
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
+from typing import IO, Iterator
 
 from hive.lib.config import resolve_state_dir
+
+from .errors import FolderBusyError
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None  # type: ignore[assignment]
 
 _GIT_TIMEOUT_S = 60
 # Hive's own bookkeeping. Writing it is not doing the story.
@@ -100,3 +117,43 @@ def tree_fingerprint(root: Path | str) -> str | None:
 def tree_changed(before: str | None, after: str | None) -> bool:
     """True only when both fingerprints exist and differ. Unknown is not a yes."""
     return before is not None and after is not None and before != after
+
+
+def _try_lock(handle: IO[str]) -> None:
+    """Raise ``OSError`` when someone else holds it. Released when it is closed."""
+    if fcntl is not None:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    else:  # pragma: no cover
+        import msvcrt
+
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+
+
+@contextmanager
+def claim_folder(root: Path | str) -> Iterator[None]:
+    """Hold this checkout for one local run; refuse if another run holds it.
+
+    Two agents in one checkout would each be credited with the other's work. The
+    lock file lives in the checkout's own Git folder, so every subfolder shares it
+    and every worktree has its own. The system drops the lock if the run dies.
+    Without Git there is nothing to lock: the gate fails there anyway.
+    """
+    try:
+        git_dir = Path(os.fsdecode(_git(Path(root), "rev-parse", "--absolute-git-dir")).rstrip("\n"))
+    except (OSError, subprocess.SubprocessError):
+        yield
+        return
+    lock = git_dir / "hive-local-run.lock"
+    try:
+        handle = lock.open("a", encoding="utf-8")
+    except OSError as exc:
+        raise FolderBusyError(f"could not open {lock} to claim this checkout: {exc}") from exc
+    with handle:
+        try:
+            _try_lock(handle)
+        except OSError as exc:
+            raise FolderBusyError(
+                f"another local Hive run is already working in the checkout of {root}. "
+                "Wait for it to finish, or run this story in a separate Git worktree."
+            ) from exc
+        yield

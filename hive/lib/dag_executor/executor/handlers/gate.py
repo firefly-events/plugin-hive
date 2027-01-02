@@ -11,6 +11,7 @@ are the resolved input values from the materialised output graph.
 
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,8 @@ from typing import Any
 from ..errors import GateFailedError
 from .agent import NodeOutput
 
+
+_log = logging.getLogger(__name__)
 
 _NOT_EMPTY = re.compile(r"^(?P<name>[\w.-]+)\s+must\s+not\s+be\s+empty$", re.IGNORECASE)
 # C3: schema-validation predicate — "epic_dir must be valid plan-epic"
@@ -46,25 +49,59 @@ def _is_empty(value: Any) -> bool:
     return False
 
 
-def _require_changed_tree(node: Any, inputs: dict[str, Any]) -> None:
-    """Fail when every local agent this gate vouches for left the repo untouched.
+_LIMITS = (
+    "Hive compares the repository before and after the step. It does not see: files "
+    "Git ignores, Hive's own .pHive folder, commits in another worktree or branch, "
+    "edits in a submodule that was already dirty, or files in an untracked nested "
+    "repository. The project must be a Git repository and the agent must be allowed "
+    "to edit files. If this story is meant to change nothing Git can show, add "
+    "`no_change_expected: <reason>` to the story file."
+)
+
+
+def _require_changed_tree(node: Any, inputs: dict[str, Any]) -> dict[str, str]:
+    """Every local implement step behind this gate must have changed the repository.
 
     A gate opts in by binding its producers' ``tree_changed`` output. AgentHandler
-    sets it to True or False in local runs only, so anything else means "not a
-    local run, or that step was skipped" and proves nothing.
+    sets it in local runs only: True, False, or ``{"changed": False, "reason",
+    "said_by"}``. Anything else means "not a local run, or that step was skipped"
+    and proves nothing.
+
+    An agent may say its own part needed no change, but only the story can say so
+    for all of them; otherwise an idle agent would pass by saying it. Returns the
+    accepted reasons by step.
     """
     evidence = {
         b.step_id: inputs.get(b.name)
         for b in getattr(node, "inputs", None) or []
-        if b.output_name == "tree_changed" and isinstance(inputs.get(b.name), bool)
+        if b.output_name == "tree_changed"
     }
-    if evidence and not any(evidence.values()):
+    silent = sorted(step for step, value in evidence.items() if value is False)
+    excused = {
+        step: value
+        for step, value in sorted(evidence.items())
+        if isinstance(value, dict) and value.get("changed") is False and value.get("reason")
+    }
+    reasons = {step: str(value["reason"]) for step, value in excused.items()}
+
+    if silent:
         raise GateFailedError(
-            f"gate node {node.id!r}: {', '.join(map(repr, sorted(evidence)))} "
-            "changed no file and made no commit, whatever it reported. (This "
-            "check needs the project to be a Git repository, and the agent to "
-            "be allowed to edit files.)"
+            f"gate node {node.id!r}: {', '.join(map(repr, silent))} changed no file and "
+            f"made no commit, whatever it reported. {_LIMITS}"
         )
+    if (
+        excused
+        and not any(value is True for value in evidence.values())
+        and not any(value.get("said_by") == "story" for value in excused.values())
+    ):
+        said = "; ".join(f"{step!r} said: {reason}" for step, reason in reasons.items())
+        raise GateFailedError(
+            f"gate node {node.id!r}: no implement step changed a file or made a commit "
+            f"({said}). {_LIMITS}"
+        )
+    for step, reason in reasons.items():
+        _log.warning("%s: %r changed nothing. Reason given: %s", node.id, step, reason)
+    return reasons
 
 
 class GateHandler:
@@ -90,8 +127,13 @@ class GateHandler:
                 f"gate node {node.id!r} has no gate predicate"
             )
 
-        _require_changed_tree(node, inputs)
+        no_change = _require_changed_tree(node, inputs)
+        result = self._evaluate(node, inputs, predicate)
+        if no_change:
+            result.outputs["no_change_reasons"] = no_change
+        return result
 
+    def _evaluate(self, node: Any, inputs: dict[str, Any], predicate: str) -> NodeOutput:
         # Presence check: "{name} must not be empty"
         match = _NOT_EMPTY.match(predicate)
         if match:

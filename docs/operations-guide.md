@@ -394,6 +394,17 @@ Env override for a single run: `HIVE_EXECUTION_MODE=multica`.
 
 Precedence: explicit binding arg → `HIVE_EXECUTION_MODE` (old name: `HIVE_EXECUTE_MODE`) → root `hive.config.yaml` → `.pHive/hive.config.yaml` → default (`local`).
 
+The graph runner provides `local` and `multica`. Any other value (`sandcastle`, `cc-workflows`, a typo) means local agents directly on this machine, and the run logs a warning.
+
+### Local mode: what the gate checks
+
+In local mode there is no fetched commit to check, so the gate asks Git whether each implement step changed the project, and stops the run if one did not.
+
+- If an agent has nothing to do in its part, it gives a reason, and the run shows it.
+- If a whole story changes nothing Git can show, add `no_change_expected: <reason>` to the story file. This is for work in ignored files, in `.pHive/`, in another worktree or branch, in a submodule that was already dirty, or in an untracked nested repository. It is also for re-running a story that is already in place.
+- A junk file or an empty commit counts as a change. The gate does not judge the work.
+- Only one local run at a time may implement in a checkout. A second one is refused. To run stories in parallel, give each its own Git worktree.
+
 ### Operational prerequisites
 
 1. **Multica daemon** — `multica daemon start`. The executor calls the Multica CLI; the daemon must be running.
