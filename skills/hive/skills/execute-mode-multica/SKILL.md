@@ -310,7 +310,7 @@ Multica-managed session (its own top-level agent run, not a subagent of the
 orchestrator's session — the same shape as this very `/execute` run when
 launched via Multica), so `SubagentStop` structurally cannot fire for it.
 `pollTaskUntilTerminal` above (issue status via the Multica API) IS this
-path's completion signal and is unrelated to `.hive-task-status.json` /
+path's completion signal and is unrelated to `hooks/write-task-status.sh` /
 `hooks/notify-agent-complete.sh`. Confirmed against `hive/lib/dag_executor/
 executor/handlers/agent.py`'s `MulticaAgentSpawn`, which drives the same
 dispatch+poll shape from the Python DAG executor. See

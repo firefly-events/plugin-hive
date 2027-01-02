@@ -215,6 +215,10 @@ export async function pollTaskUntilTerminal(opts) {
         // agent_id — do not trust it. Delete so it can't confuse a later
         // iteration either, and fall through to the ordinary HTTP poll below.
         await deleteCompletionMarker(markerRoot, currentTask.agent_id);
+      } else if (marker && !['success', 'failure'].includes(marker.verdict)) {
+        // "unknown": the agent stopped without reporting (#361). That is not an
+        // outcome, so let the server's own task status decide below.
+        await deleteCompletionMarker(markerRoot, currentTask.agent_id);
       } else if (marker) {
         await deleteCompletionMarker(markerRoot, currentTask.agent_id);
         const status = marker.verdict === 'success' ? 'completed' : 'failed';

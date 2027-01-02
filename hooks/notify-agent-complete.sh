@@ -10,9 +10,11 @@
 # - SubagentStop is the only lifecycle hook that fires for bg/worktree agents.
 # - The payload has no exit-status field. background_tasks[].status reads a
 #   stale "running" at SubagentStop time and MUST NOT be used as a verdict.
-# - Verdict comes ONLY from a self-written status marker
-#   (<cwd>/.hive-task-status.json). A missing or unreadable marker is always
-#   recorded as "failure" — never silently upgraded to "success".
+# - Verdict comes ONLY from the agent's own transcript: its last
+#   `write-task-status.sh success|failure` command. Agents share a folder, so a
+#   file there cannot say whose verdict it holds (#361). An agent that never ran
+#   it is recorded as "unknown" — neither success nor failure. Readers must
+#   never treat "unknown" as done.
 #
 # Always exits 0: a broken script must not break every session (global
 # hook registration — I-4 handler isolation, same convention as
@@ -24,6 +26,9 @@ trap 'exit 0' ERR
 PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HIVE_ROOT="${HIVE_ROOT:-${CLAUDE_PROJECT_DIR:-$PLUGIN_ROOT}}"
 . "$PLUGIN_ROOT/hooks/common.sh"
+
+# Nothing to record in a project that does not use Hive (#362).
+_hive_hook_guard
 
 # _resolve_state_dir's target_project fallback is $PWD (the shell-shim
 # contract: callers `cd` to their intended root first — see common.sh /
@@ -67,30 +72,6 @@ except Exception:
     return
   fi
   cat >/dev/null
-  echo ""
-}
-
-# Same as _json_field but reads a file instead of stdin (used for the
-# self-written status marker).
-_json_field_file() {
-  local file="$1" key="$2"
-  if command -v jq &>/dev/null; then
-    jq -r --arg k "$key" '.[$k] // empty' "$file" 2>/dev/null
-    return
-  fi
-  if command -v python3 &>/dev/null; then
-    python3 -c '
-import json, sys
-try:
-    with open(sys.argv[1], encoding="utf-8") as f:
-        obj = json.load(f)
-    v = obj.get(sys.argv[2], "")
-    print(v if isinstance(v, str) else ("" if v is None else json.dumps(v)))
-except Exception:
-    pass
-' "$file" "$key" 2>/dev/null
-    return
-  fi
   echo ""
 }
 
@@ -165,23 +146,12 @@ STATE_DIR=$(_marker_state_dir 2>/dev/null || echo "$PLUGIN_ROOT/.pHive")
 OUT_DIR="$STATE_DIR/agent-complete/$AGENT_ID"
 mkdir -p "$OUT_DIR" 2>/dev/null || { _log_anomaly "could not create $OUT_DIR"; exit 0; }
 
-# Verdict derivation — self-written status marker ONLY. Never
-# background_tasks[].status (frozen contract: stale "running" at
-# SubagentStop time). Missing/unreadable/unrecognized marker = failure.
-VERDICT="failure"
-VERDICT_SOURCE="missing_marker"
-if [ -n "$HOOK_CWD" ]; then
-  STATUS_MARKER="$HOOK_CWD/.hive-task-status.json"
-  if [ -f "$STATUS_MARKER" ]; then
-    MARKER_STATUS=$(_json_field_file "$STATUS_MARKER" "status")
-    if [ "$MARKER_STATUS" = "success" ]; then
-      VERDICT="success"
-      VERDICT_SOURCE="status_marker"
-    else
-      VERDICT="failure"
-      VERDICT_SOURCE="status_marker"
-    fi
-  fi
+VERDICT="unknown"
+VERDICT_SOURCE="not_reported"
+REPORTED=$(python3 "$PLUGIN_ROOT/hive/lib/agent_verdict.py" "$AGENT_TRANSCRIPT" 2>/dev/null || true)
+if [ "$REPORTED" = "success" ] || [ "$REPORTED" = "failure" ]; then
+  VERDICT="$REPORTED"
+  VERDICT_SOURCE="agent_transcript"
 fi
 
 WRITTEN_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo "")

@@ -34,9 +34,9 @@ Before you finish, as your LAST action, run exactly one of:
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
 Use "success" only if every acceptance criterion for this task was met and
-all required tests pass. Use "failure" otherwise. A missing marker is always
-read downstream as failure, never success — so skipping this step silently
-fails the story even if your work was correct.
+all required tests pass. Use "failure" otherwise. If you skip this step the
+result is recorded as unknown, and the story is not counted as done even if
+your work was correct.
 ```
 
 Rules for generating each per-story prompt:
@@ -117,8 +117,10 @@ Every 10 seconds:
   for each active surface:
     - First check for the s1 SubagentStop marker:
       ${HIVE_STATE_DIR}/agent-complete/<agent_id>/complete.json
-      If present: mark complete/failed per its `verdict`, check dependents,
-      and skip the scrollback scan for this surface this tick.
+      If present with `verdict` success or failure: mark complete/failed, check
+      dependents, and skip the scrollback scan for this surface this tick.
+      If `verdict` is unknown: the agent never reported. Do NOT mark it
+      complete; use the scan below, then the story's episode markers and commit.
       (wr-5: cmux panes launch `claude` in an interactive terminal pane, not
       via the `Agent` tool, so `SubagentStop` does not bind here in practice —
       this check is a defensive fast path in case that ever changes, not a

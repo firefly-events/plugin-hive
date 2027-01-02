@@ -97,11 +97,11 @@ Agent(
 
 **Completion contract (tmux/`Agent(name:)` path only — E5 s1):** this is the
 only dispatch path `SubagentStop` fires for, and `hooks/notify-agent-complete.sh`
-derives its verdict solely from a self-written `<cwd>/.hive-task-status.json`
-marker (no exit-status field exists in the payload — see
+derives its verdict solely from the agent's own transcript, the last
+`write-task-status.sh` command it ran (no exit-status field exists in the payload — see
 `.pHive/epics/e5-execution-loop/docs/design-discussion.md` §2, §4 R1). Append
 this instruction to the assembled task prompt so every tmux-dispatched agent
-writes the marker as its last action. Canonical source of this block:
+reports its result as its last action. Canonical source of this block:
 `hive/references/completion-contract.md` — the team-execution per-story
 template (`skills/execute/references/team-execution.md`) carries the same
 byte-identical block for named-teammate spawns; keep both copies in sync:
@@ -112,9 +112,9 @@ Before you finish, as your LAST action, run exactly one of:
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
 Use "success" only if every acceptance criterion for this task was met and
-all required tests pass. Use "failure" otherwise. A missing marker is always
-read downstream as failure, never success — so skipping this step silently
-fails the story even if your work was correct.
+all required tests pass. Use "failure" otherwise. If you skip this step the
+result is recorded as unknown, and the story is not counted as done even if
+your work was correct.
 ```
 
 Not required on the cmux path (no `SubagentStop` binding; completion is
@@ -144,7 +144,7 @@ not just no hook registration):
   dispatch to an independent Multica-managed session and poll the issue's
   status via the Multica API (`pollTaskUntilTerminal`) — again a separate
   top-level process, not a subagent, with its own completion signal entirely
-  unrelated to `.hive-task-status.json`.
+  unrelated to this contract.
 
 Verified against real production `complete.json`/`agent_spawn` metric rows
 (WFD E1-E10 campaign, 536/536 `verdict=failure`): every row's `cwd` is a

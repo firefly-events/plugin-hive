@@ -14,6 +14,9 @@ HIVE_ROOT="${HIVE_ROOT:-${CLAUDE_PROJECT_DIR:-$PLUGIN_ROOT}}"
 . "$PLUGIN_ROOT/hooks/common.sh"
 set +e
 
+# No .pHive/ in projects that do not use Hive (#362).
+_hive_hook_guard
+
 state_dir=$(_resolve_state_dir)
 mkdir -p "$state_dir"
 effort_file="$state_dir/session-effort.txt"

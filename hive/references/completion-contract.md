@@ -2,13 +2,15 @@
 
 Canonical source for the `SubagentStop` completion-marker instruction.
 `hooks/notify-agent-complete.sh` is the only hook bound to `SubagentStop`, and
-it derives its verdict solely from a self-written
-`<cwd>/.hive-task-status.json` marker (no exit-status field exists in the
+it derives its verdict solely from the agent's own transcript: the last
+`write-task-status.sh` command it ran (no exit-status field exists in the
 payload). Every prompt-assembly path that dispatches work over the
 `Agent(name:)` tmux backend — whether a solo spawn or a named-teammate spawn
 inside a team description — MUST append this block, verbatim, as part of the
 assembled prompt, or the dispatched agent has no way to record a verdict and
-`notify-agent-complete.sh` defaults to `failure`.
+`notify-agent-complete.sh` records `unknown`.
+Every reader must treat `unknown` as "not done": check the evidence or ask,
+and never merge, advance or close on it.
 
 **Consumers (keep byte-identical to the block below — drift between copies
 silently reintroduces the wr-5 signal-poisoning gap in whichever copy falls
@@ -28,7 +30,7 @@ Before you finish, as your LAST action, run exactly one of:
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
 Use "success" only if every acceptance criterion for this task was met and
-all required tests pass. Use "failure" otherwise. A missing marker is always
-read downstream as failure, never success — so skipping this step silently
-fails the story even if your work was correct.
+all required tests pass. Use "failure" otherwise. If you skip this step the
+result is recorded as unknown, and the story is not counted as done even if
+your work was correct.
 ```
