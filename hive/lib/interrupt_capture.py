@@ -88,6 +88,9 @@ def _has_ended(story_text: str, markers_dir: Path) -> bool:
         status = _field(text, "status")
         if status in _FAILED:
             return True
+        # A whole story handed to Multica or CC Workflows leaves one "*-run" marker.
+        if marker.stem.endswith("-run") and status in {"passed", "cancelled"}:
+            return True
         if status == "completed" and (_field(text, "step_id") or marker.stem) in last_steps:
             return True
     return False

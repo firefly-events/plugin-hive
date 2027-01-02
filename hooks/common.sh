@@ -49,6 +49,13 @@ _hive_dir_config() {
 
 _hive_project_dir() {
   local start="${CLAUDE_PROJECT_DIR:-$PWD}" dir="" found=""
+  # HIVE_ROOT names the project, as it does for the resolvers, unless it is only
+  # the hooks' fallback: the plugin's own folder.
+  if [[ -n "${HIVE_ROOT:-}" && ! "$HIVE_ROOT" -ef "${BASH_SOURCE[0]%/*}/.." ]] \
+    && _hive_dir_config "$HIVE_ROOT" >/dev/null; then
+    printf '%s\n' "$HIVE_ROOT"
+    return 0
+  fi
   if ! _hive_dir_config "$start" >/dev/null; then
     dir="$(cd "$start" 2>/dev/null && pwd -P)" || dir=""
   fi

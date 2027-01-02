@@ -35,6 +35,7 @@ def test_runtime_files_are_ignored_and_plans_are_not(tmp_path):
         ".pHive/session-effort.txt",
         ".pHive/agent-complete/x/complete.json",
         ".pHive/metrics/events/gate-lift-1.jsonl",
+        ".pHive/metrics/.skill-markers/session.jsonl",
         ".pHive/runs/r1/.signing_key",
         ".pHive/dag-outputs/o.yaml",
         ".hive-task-status.json",
@@ -77,6 +78,14 @@ def test_state_dir_that_is_the_project_does_not_hide_source_folders(tmp_path):
     assert _ignored(tmp_path, "runs/r1/state.yaml")
     assert not _ignored(tmp_path, "src/runs/main.py")
     assert not _ignored(tmp_path, "src/interrupts/handler.c")
+
+
+def test_state_dir_with_pattern_characters_is_taken_literally(tmp_path):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "hive.config.yaml").write_text('paths:\n  state_dir: "work/[hive]*"\n')
+    _run(tmp_path)
+    assert _ignored(tmp_path, "work/[hive]*/interrupts/a.yaml")
+    assert not _ignored(tmp_path, "work/hive/interrupts/a.yaml")
 
 
 def test_keeps_windows_line_endings(tmp_path):

@@ -47,8 +47,8 @@ function project(t, { config = 'paths:\n  state_dir: .pHive\n', stateDir = '.pHi
     fs.writeFileSync(transcript, `${lines.map((l) => JSON.stringify(l)).join('\n')}\nnot json\n`);
     return { session_id: id, transcript_path: transcript };
   };
-  const stop = (payload, from = dir) => {
-    const r = spawnSync('bash', [HOOK], { input: JSON.stringify(payload), encoding: 'utf8', cwd: from, env: { ...env, CLAUDE_PROJECT_DIR: from }, timeout: 20000 });
+  const stop = (payload, from = dir, extra = {}) => {
+    const r = spawnSync('bash', [HOOK], { input: JSON.stringify(payload), encoding: 'utf8', cwd: from, env: { ...env, CLAUDE_PROJECT_DIR: from, ...extra }, timeout: 20000 });
     assert.equal(r.status, 0, r.stderr);
     return r;
   };
@@ -141,7 +141,7 @@ test('a story started from a shell command is recorded too', (t) => {
 });
 
 test('once the story has ended, any session clears the record', (t) => {
-  for (const end of [(p) => p.story('complete'), (p) => p.marker('integrate', 'completed'), (p) => fs.rmSync(path.join(p.state, 'epics/e1/stories/s1.yaml'))]) {
+  for (const end of [(p) => p.story('complete'), (p) => p.marker('multica-run', 'passed'), (p) => p.marker('multica-run', 'cancelled'), (p) => p.marker('integrate', 'completed'), (p) => fs.rmSync(path.join(p.state, 'epics/e1/stories/s1.yaml'))]) {
     const p = project(t);
     p.story('in_progress');
     p.stop(p.session('a'));
@@ -165,6 +165,21 @@ test('a session started in a subfolder records in the project, up to the Git roo
   p.stop(p.session('a'), sub);
   assert.equal(p.records().length, 1);
   assert.deepEqual(fs.readdirSync(sub), []);
+});
+
+test('HIVE_ROOT names the project when the session started elsewhere', (t) => {
+  const p = project(t);
+  const elsewhere = path.join(path.dirname(p.dir), 'elsewhere');
+  fs.mkdirSync(elsewhere);
+  p.story('in_progress');
+  p.stop(p.session('a'), elsewhere);
+  assert.deepEqual(p.records(), []);
+  p.stop(p.session('a'), elsewhere, { HIVE_ROOT: p.dir });
+  assert.equal(p.records().length, 1);
+  p.marker('integrate', 'completed');
+  p.stop(p.session('b', []), elsewhere, { HIVE_ROOT: path.join(__dirname, '..', '..') });
+  assert.equal(p.records().length, 1, 'the plugin folder itself is not the project');
+  assert.deepEqual(fs.readdirSync(elsewhere), []);
 });
 
 test('a repository inside a Hive project is not that project', (t) => {
