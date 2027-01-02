@@ -68,7 +68,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HIVE_ROOT="${HIVE_ROOT:-${CLAUDE_PROJECT_DIR:-$PLUGIN_ROOT}}"
 . "$PLUGIN_ROOT/hooks/common.sh"
-CONFIG_FILE="${CONFIG_FILE:-$HIVE_ROOT/hive.config.yaml}"
+
+# Nothing to record in a project that does not use Hive (PANT-5026). The guard
+# runs before CONFIG_FILE is set: the plugin's own config must not count.
+_hive_hook_guard
+cd "$(_hive_project_dir)" 2>/dev/null || exit 0
+[[ "$HIVE_ROOT" -ef "$PLUGIN_ROOT" ]] && HIVE_ROOT="$PWD"
+CONFIG_FILE="${CONFIG_FILE:-$(_hive_project_config)}"
 
 trap 'exit 0' ERR
 

@@ -87,7 +87,7 @@ A bigger feature will cost more. [Full table, and what went wrong](examples/link
 
 - **Run your own tests before you merge.** Hive's agents report on their own work, and in the default mode no program checks that they did it. An agent that failed can be recorded as a success.
 - **It writes to your repo.** `kickoff` adds `hive.config.yaml` and a `.pHive/` folder. `plan` makes a branch, commits its plan and adds lines to `.gitignore`.
-- **It also writes in projects where you never ran `kickoff`.** While the plugin is on, each turn leaves a small file in `.pHive/interrupts/` that says `forced_stop`, even when nothing was interrupted. That's a bug.
+- **It leaves projects where you never ran `kickoff` alone.** Its hooks run in every session while the plugin is on, but without a `hive.config.yaml` they write nothing, so `git status` stays clean.
 - **It keeps notes outside your repo**, in `~/.claude/hive/`, shared by your projects.
 - **No usage data goes to us.** We found no code that sends any, and the optional metrics stay in `.pHive/metrics/`. Your code goes to Anthropic, as it always does with Claude Code.
 - **Two bundled tool servers don't start yet**, for images and for Multica ([#344](https://github.com/firefly-events/plugin-hive/issues/344)). The four commands above don't need them.

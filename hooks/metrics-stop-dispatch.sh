@@ -18,8 +18,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HIVE_ROOT="${HIVE_ROOT:-${CLAUDE_PROJECT_DIR:-$PLUGIN_ROOT}}"
 . "$PLUGIN_ROOT/hooks/common.sh"
+
+# Nothing to record in a project that does not use Hive (PANT-5026). Without
+# this, a session with no CLAUDE_PROJECT_DIR read the plugin's own config
+# (metrics.enabled: true) and wrote .pHive/metrics/ into the current repo.
+_hive_hook_guard
+cd "$(_hive_project_dir)" 2>/dev/null || exit 0
+[[ "$HIVE_ROOT" -ef "$PLUGIN_ROOT" ]] && HIVE_ROOT="$PWD"
 REPO_ROOT="$HIVE_ROOT"
-CONFIG="${CONFIG:-$REPO_ROOT/hive.config.yaml}"
+CONFIG="${CONFIG:-$(_hive_project_config)}"
 
 # Always exit 0 on any unhandled error — metrics failure must not suppress sentinel
 trap 'exit 0' ERR
