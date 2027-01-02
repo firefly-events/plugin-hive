@@ -66,8 +66,36 @@ def test_follows_a_relocated_state_dir(tmp_path):
     (tmp_path / "hive.config.yaml").write_text("paths:\n  state_dir: work/hive\n")
     _run(tmp_path)
     lines = (tmp_path / ".gitignore").read_text().splitlines()
-    assert "work/hive/interrupts/" in lines
-    assert not any(line.startswith(".pHive/") for line in lines)
+    assert "/work/hive/interrupts/" in lines
+    assert not any(".pHive/" in line for line in lines)
+
+
+def test_state_dir_that_is_the_project_does_not_hide_source_folders(tmp_path):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "hive.config.yaml").write_text("paths:\n  state_dir: .\n")
+    _run(tmp_path)
+    assert _ignored(tmp_path, "runs/r1/state.yaml")
+    assert not _ignored(tmp_path, "src/runs/main.py")
+    assert not _ignored(tmp_path, "src/interrupts/handler.c")
+
+
+def test_keeps_windows_line_endings(tmp_path):
+    ignore = tmp_path / ".gitignore"
+    ignore.write_bytes(b"node_modules/\r\ndist/\r\n")
+    _run(tmp_path)
+    data = ignore.read_bytes()
+    assert data.startswith(b"node_modules/\r\ndist/\r\n\r\n")
+    assert data.count(b"\n") == data.count(b"\r\n")
+    _run(tmp_path)
+    assert ignore.read_bytes() == data
+
+
+def test_file_that_is_not_utf8_is_kept_byte_for_byte(tmp_path):
+    ignore = tmp_path / ".gitignore"
+    ignore.write_bytes(b"caf\xe9/\n")
+    _run(tmp_path)
+    assert ignore.read_bytes().startswith(b"caf\xe9/\n")
+    assert b"/.pHive/interrupts/" in ignore.read_bytes()
 
 
 def test_state_dir_outside_the_project_is_left_out(tmp_path):

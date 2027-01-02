@@ -6,12 +6,13 @@ of every turn. Almost every turn ends normally, so the default is to write
 nothing. A record is written only when a story
 
 * has ``status: in_progress`` in its YAML,
-* was last written during this session, and
+* was set to that status by this session, as its own transcript shows (another
+  session may be running it right now), and
 * has no episode marker saying it finished or failed (/execute leaves the status
   at ``in_progress`` until /review picks the story up),
 
 and no background agent is still working. There is one record per session and
-story; it is removed again when the same session gets the story finished.
+story. Any session's Stop removes a record once its story has ended.
 
 Usage: interrupt_capture.py <state-dir>   (Stop hook payload on stdin)
 """
@@ -26,6 +27,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 _FAILED = {"failed", "escalated"}
+_READ_ONLY = {"Read", "Grep", "Glob", "LS", "Agent", "Task"}
+_RECORD_NAME = re.compile(r"[0-9a-f]{12}-[0-9a-f]{8}\.yaml")
 
 
 def _field(text: str, name: str) -> str | None:
@@ -40,22 +43,41 @@ def _read(path: Path) -> str:
         return ""
 
 
-def session_started_at(transcript_path: str) -> float | None:
-    """Epoch seconds of the first timestamped transcript entry."""
+def _claims(transcript_path: str) -> list[tuple[str, str]]:
+    """``(file path, whole input)`` of each tool call that wrote ``in_progress``."""
+    found = []
     try:
-        with open(transcript_path, encoding="utf-8") as fh:
+        with open(transcript_path, encoding="utf-8", errors="replace") as fh:
             for line in fh:
-                try:
-                    stamp = json.loads(line).get("timestamp")
-                    if stamp:
-                        return datetime.fromisoformat(
-                            stamp.replace("Z", "+00:00")
-                        ).timestamp()
-                except (AttributeError, TypeError, ValueError):
+                if "in_progress" not in line:
                     continue
-    except (OSError, UnicodeDecodeError):
+                try:
+                    content = json.loads(line)["message"]["content"]
+                except (KeyError, TypeError, ValueError):
+                    continue
+                for block in content if isinstance(content, list) else []:
+                    if not isinstance(block, dict) or block.get("type") != "tool_use":
+                        continue
+                    used = block.get("input")
+                    if not isinstance(used, dict) or block.get("name") in _READ_ONLY:
+                        continue
+                    text = json.dumps(used)
+                    if "in_progress" in text:
+                        found.append((str(used.get("file_path") or ""), text))
+    except OSError:
         pass
-    return None
+    return found
+
+
+def _claimed(epic: str, story: str, claims: list[tuple[str, str]]) -> bool:
+    name = re.compile(rf"(?<![\w-]){re.escape(story)}(?![\w-])")
+    for file_path, text in claims:
+        if file_path:
+            if file_path.replace("\\", "/").endswith(f"epics/{epic}/stories/{story}.yaml"):
+                return True
+        elif name.search(text):  # a shell command; the path may hold variables
+            return True
+    return False
 
 
 def _has_ended(story_text: str, markers_dir: Path) -> bool:
@@ -71,42 +93,48 @@ def _has_ended(story_text: str, markers_dir: Path) -> bool:
     return False
 
 
-def running_stories(state_dir: Path, since: float) -> list[tuple[str, str]]:
-    found = []
-    for path in sorted(state_dir.glob("epics/*/stories/*.yaml")):
-        try:
-            if path.stat().st_mtime < since:
-                continue
-        except OSError:
+def _is_running(state_dir: Path, epic: str, story: str) -> bool:
+    text = _read(state_dir / "epics" / epic / "stories" / f"{story}.yaml")
+    return _field(text, "status") == "in_progress" and not _has_ended(
+        text, state_dir / "episodes" / epic / story
+    )
+
+
+def _remove_finished(state_dir: Path) -> None:
+    """Drop the records, of whichever session, whose story is no longer running."""
+    for record in (state_dir / "interrupts").glob("*.yaml"):
+        if not _RECORD_NAME.fullmatch(record.name):
             continue
-        text = _read(path)
-        epic, story = path.parent.parent.name, path.stem
-        if _field(text, "status") == "in_progress" and not _has_ended(
-            text, state_dir / "episodes" / epic / story
-        ):
-            found.append((epic, story))
-    return found
+        text = _read(record)
+        epic, story = _field(text, "active_epic"), _field(text, "active_story")
+        if epic and story and not _is_running(state_dir, epic, story):
+            record.unlink(missing_ok=True)
 
 
 def capture(state_dir: Path, payload: dict) -> None:
+    _remove_finished(state_dir)
     session_id = payload.get("session_id")
-    started = session_started_at(payload.get("transcript_path") or "")
-    if not isinstance(session_id, str) or not session_id or started is None:
+    if not isinstance(session_id, str) or not session_id:
         return
     tasks = payload.get("background_tasks") or []
     if any(isinstance(t, dict) and t.get("status") == "running" for t in tasks):
         return
 
+    running = [
+        (path.parent.parent.name, path.stem)
+        for path in sorted(state_dir.glob("epics/*/stories/*.yaml"))
+        if _is_running(state_dir, path.parent.parent.name, path.stem)
+    ]
+    claims = _claims(str(payload.get("transcript_path") or "")) if running else []
+
     folder = state_dir / "interrupts"
     prefix = hashlib.sha256(session_id.encode()).hexdigest()[:12]
     wanted = {}
-    for epic, story in running_stories(state_dir, started):
-        key = hashlib.sha256(f"{epic}/{story}".encode()).hexdigest()[:8]
-        wanted[folder / f"{prefix}-{key}.yaml"] = (epic, story)
+    for epic, story in running:
+        if _claimed(epic, story, claims):
+            key = hashlib.sha256(f"{epic}/{story}".encode()).hexdigest()[:8]
+            wanted[folder / f"{prefix}-{key}.yaml"] = (epic, story)
 
-    for old in folder.glob(f"{prefix}-*.yaml"):
-        if old not in wanted:
-            old.unlink()
     for path, (epic, story) in wanted.items():
         if path.exists():
             continue

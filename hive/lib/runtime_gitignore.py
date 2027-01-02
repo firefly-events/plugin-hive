@@ -31,26 +31,32 @@ HEADER = "# Files Hive writes on its own (added by /plugin-hive:kickoff)"
 
 
 def entries(project: Path) -> list[str]:
-    found = list(ROOT_ENTRIES)
+    """Patterns start with ``/``: only these places, never ``src/runs/``."""
+    found = [f"/{entry}" for entry in ROOT_ENTRIES]
     state_dir = Path(resolve_state_dir(cwd=project, env=dict(os.environ)))
     try:
         relative = state_dir.relative_to(project.resolve()).as_posix()
     except ValueError:
         return found  # outside the project: nothing for its .gitignore to do
-    prefix = "" if relative == "." else f"{relative}/"
+    prefix = "/" if relative == "." else f"/{relative}/"
     return [f"{prefix}{entry}" for entry in STATE_ENTRIES] + found
 
 
 def update(project: Path) -> list[str]:
-    """Append the missing entries and return them."""
+    """Append the missing entries and return them.
+
+    Works on bytes: the file may use Windows line endings or another encoding,
+    and what is already there must stay exactly as it is.
+    """
     path = project / ".gitignore"
-    text = path.read_text(encoding="utf-8") if path.exists() else ""
-    present = {line.strip().lstrip("/") for line in text.splitlines()}
-    missing = [e for e in entries(project) if e not in present]
+    data = path.read_bytes() if path.exists() else b""
+    present = {line.strip().lstrip(b"/") for line in data.splitlines()}
+    missing = [e for e in entries(project) if os.fsencode(e.lstrip("/")) not in present]
     if missing:
-        gap = "" if not text else ("\n" if text.endswith("\n") else "\n\n")
-        block = "\n".join([HEADER, *missing])
-        path.write_text(f"{text}{gap}{block}\n", encoding="utf-8")
+        newline = b"\r\n" if data.count(b"\r\n") * 2 > data.count(b"\n") else b"\n"
+        gap = b"" if not data else (newline if data.endswith(b"\n") else newline * 2)
+        lines = [os.fsencode(line) for line in (HEADER, *missing)]
+        path.write_bytes(data + gap + newline.join(lines) + newline)
     return missing
 
 
