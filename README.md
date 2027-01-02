@@ -211,13 +211,13 @@ Before enabling Multica mode:
 1. **Multica daemon running** — `multica daemon start` (or the daemon must be running in background).
 2. **Workspace config** — `~/.multica/config.json` must have `server_url`, `token`, and `workspace_id` set (or pass via `MULTICA_SERVER_URL`, `MULTICA_TOKEN`, `MULTICA_WORKSPACE_ID`).
 3. **Repo bind** — run `/plugin-hive:multica-init` to bind the project's git repository URL to the workspace. Without this, each Multica task workdir has no repo and agents cannot commit output. Binding is idempotent; run it once per project.
-4. **Codex agents for headless runs (R1)** — Multica Studio's keychain/launchd root means Claude agents 401 when running without a GUI session. Route nodes that must run headless to Codex agents via `agent_backends` in `hive.config.yaml`. See [Operations Guide — DAG-on-Multica](docs/operations-guide.md#dag-on-multica-substrate) for details.
+4. **Codex agents for headless runs (R1)** — Multica Studio's keychain/launchd root means Claude agents 401 when running without a GUI session. Route nodes that must run headless to Codex agents via `agent_backends` in `hive.config.yaml`. See [Operations Guide — DAG-on-Multica](https://github.com/firefly-events/plugin-hive/blob/develop/docs/operations-guide.md#dag-on-multica-substrate) for details.
 
 ---
 
 ## Where to go deeper
 
-- **[Operations Guide](docs/operations-guide.md)**: Full detail on workflows, architecture, configuration, and advanced usage
+- **[Operations Guide](https://github.com/firefly-events/plugin-hive/blob/develop/docs/operations-guide.md)**: Full detail on workflows, architecture, configuration, and advanced usage
 - **[Dispatch Parity Matrix](hive/references/dispatch-parity.md)**: Canonical wiring map for default, Multica, and CC Workflows dispatch surfaces.
 - **[Contributing](CONTRIBUTING.md)**: How to contribute to Hive
 - **[Changelog](CHANGELOG.md)**: Version history and migration notes
