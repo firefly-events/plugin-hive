@@ -4,13 +4,13 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Hive — Composable substrate for the agentic SDLC</title>
-<meta name="description" content="Hive turns a Claude Code session into a coordinated swarm of 25 AI specialists — with the structure, gates, and memory of a real software organization. Open source."/>
+<meta name="description" content="Hive turns a Claude Code session into a coordinated swarm of 28 AI specialists — with the structure, gates, and memory of a real software organization. Open source."/>
 <link rel="icon" type="image/svg+xml" href="assets/hive-logo.svg"/>
 <link rel="icon" type="image/png" sizes="256x256" href="assets/favicon-256.png"/>
 <link rel="apple-touch-icon" href="assets/favicon-256.png"/>
 <!-- Open Graph -->
 <meta property="og:title" content="Hive — Your AI team. Actually a team."/>
-<meta property="og:description" content="A Claude Code plugin that turns your session into a coordinated swarm of 25 AI specialists — kickoff to ship."/>
+<meta property="og:description" content="A Claude Code plugin that turns your session into a coordinated swarm of 28 AI specialists — kickoff to ship."/>
 <meta property="og:type" content="website"/>
 <meta property="og:image" content="assets/og-image.png"/>
 <meta name="twitter:card" content="summary_large_image"/>
@@ -347,7 +347,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
   <div class="wrap hero-in">
     <span class="eyebrow">A Claude Code plugin — Open source</span>
     <h1>Your AI team.<br/>Actually a team.</h1>
-    <p class="sub">Hive turns a Claude Code session into a coordinated swarm of 25 AI specialists — with the structure, gates, and memory of a real software organization.</p>
+    <p class="sub">Hive turns a Claude Code session into a coordinated swarm of 28 AI specialists — with the structure, gates, and memory of a real software organization.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="https://github.com/firefly-events/plugin-hive">Install Hive</a>
       <a class="btn btn-ghost" href="#pipeline">Read the Docs</a>
@@ -371,7 +371,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
     <div class="head reveal">
       <span class="eyebrow">The roster</span>
       <h2>A swarm with roles — not one model improvising.</h2>
-      <p>Twenty-five specialized personas, each with a defined job, coordinating through structured workflows.</p>
+      <p>Twenty-eight specialized personas, each with a defined job, coordinating through structured workflows.</p>
     </div>
     <div class="grid">
       <div class="card reveal"><span class="idx mono">01</span>
@@ -385,7 +385,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
       <div class="card reveal"><span class="idx mono">03</span>
         <svg class="glyph" viewBox="0 0 64 64"><use href="#g3"/></svg>
         <h3>Cross-model execution</h3>
-        <p>Route implementation to OpenAI Codex while Claude orchestrates and reviews. Two models, adversarially paired — lower cost, and no model grading its own homework.</p></div>
+        <p>Route implementation to OpenAI Codex while Claude orchestrates and reviews. A second model can catch what the first one missed. Needs the Codex CLI and an OpenAI sign-in.</p></div>
       <div class="card reveal"><span class="idx mono">04</span>
         <svg class="glyph" viewBox="0 0 64 64"><use href="#g4"/></svg>
         <h3>The test swarm</h3>
@@ -421,7 +421,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
     <div class="pipe" id="pipe">
       <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">01</span><h3>Kickoff</h3><p>Discover the codebase or shape the greenfield vision; set the north star.</p><span class="cmd">/plugin-hive:kickoff</span></div>
       <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">02</span><h3>Plan</h3><p>Decompose requirements into an epic of dependency-tracked stories.</p><span class="cmd">/plugin-hive:plan</span></div>
-      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">03</span><h3>Execute</h3><p>The swarm implements stories in parallel, each agent at its station.</p><span class="cmd">/plugin-hive:execute</span></div>
+      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">03</span><h3>Execute</h3><p>Agents build, test and review each story, then commit it.</p><span class="cmd">/plugin-hive:execute</span></div>
       <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">04</span><h3>Review</h3><p>Structured, adversarial code review — findings become revision loops.</p><span class="cmd">/plugin-hive:review</span></div>
       <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">05</span><h3>Test</h3><p>The five-agent test swarm exercises the build and files what it finds.</p><span class="cmd">/plugin-hive:test</span></div>
       <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">06</span><h3>Ship</h3><p>Reconcile, version, release — with a human holding the final gate.</p><span class="cmd">/plugin-hive:ship</span></div>
@@ -438,7 +438,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
       <p>Hive installs as a Claude Code plugin and runs with zero extra infrastructure — but it was never a walled garden. It's a coordination layer that treats agents and harnesses as pluggable parts.</p>
       <ul class="ilist">
         <li><b>Claude Code native.</b> One plugin install. The lead agent describes a team; the runtime spawns it.</li>
-        <li><b>OpenAI Codex, out of the box.</b> Cross-model by design — Claude orchestrates and reviews, Codex implements. One key in <span class="k">agent_backends</span> gives any agent a different brain.</li>
+        <li><b>OpenAI Codex, if you want it.</b> Cross-model by design — Claude orchestrates and reviews, Codex implements. One setting in <span class="k">agent_backends</span> gives any agent a different brain.</li>
         <li><b>Extensible by contract.</b> New harnesses, new agents, new skills — added at the edges, without touching core.</li>
       </ul>
     </div>
@@ -454,7 +454,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
     <div class="head reveal">
       <span class="eyebrow">// Execution substrates</span>
       <h2>You choose the engine. Hive is the transmission.</h2>
-      <p>The same workflows, plans, and memory run on any substrate. Swap engines in <span class="mono" style="color:var(--amber)">hive.config.yaml</span> or with <span class="mono" style="color:var(--amber)">HIVE_EXECUTION_MODE</span> — your process doesn't change, your throughput does.</p>
+      <p>The same workflows, plans, and memory run on any substrate. Swap engines in <span class="mono" style="color:var(--amber)">hive.config.yaml</span> or with <span class="mono" style="color:var(--amber)">HIVE_EXECUTE_MODE</span> — your process doesn't change, your throughput does.</p>
     </div>
     <div class="subs">
       <div class="sub reveal"><span class="lbl">claude-direct</span><span class="tier">the default</span>
@@ -471,6 +471,17 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
         <div class="use"><span>USE WHEN</span>Big epic, parallel stories, managed &amp; resumable runs. Opt in with <span class="mono">/plugin-hive:multica-init</span>.</div></div>
     </div>
     <p class="note reveal">Three engines today. The substrate contract is open — bring your own tomorrow.</p>
+  </div>
+</section>
+
+<!-- ================= REAL RUN ================= -->
+<section id="real-run">
+  <div class="wrap">
+    <span class="eyebrow">// A real run</span>
+    <h2 class="display" style="font-size:clamp(28px,4vw,42px);margin:14px 0 16px">It found a crash we hadn't asked about.</h2>
+    <p style="max-width:62ch;margin-bottom:28px">We asked for links that expire. Before any code was written, a second agent proved the plan wrong. 25 minutes, 13 agents, $9.63 at list price, on a 95-line project.</p>
+    <img src="assets/plan-catch-dark.png" width="860" style="max-width:100%;height:auto;display:block" loading="lazy" alt="Hive's first plan said no other path could crash the server. Another agent found one: a link to https://example.com/日本. The main session agreed, and after the fix all 25 tests pass."/>
+    <p style="margin-top:20px"><a href="https://github.com/firefly-events/plugin-hive/tree/main/examples/link-expiry">Read the plan, the challenge, the code and the review</a></p>
   </div>
 </section>
 
@@ -504,7 +515,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
       <h2>Agents are easy. Organizations are hard.</h2>
     </div>
     <div class="why">
-      <div class="why-item reveal"><span class="k mono">CROSS-MODEL</span><h3>Two models, zero bias.</h3><p>Claude directs and reviews; Codex implements. Cross-model execution cuts cost and eliminates self-review blindness.</p></div>
+      <div class="why-item reveal"><span class="k mono">CROSS-MODEL</span><h3>Two models, two views.</h3><p>Claude directs and reviews; Codex implements. A different model can notice different mistakes. Optional.</p></div>
       <div class="why-item reveal"><span class="k mono">TEST SWARM</span><h3>Tests that hunt.</h3><p>A dedicated swarm doesn't just run your suite — it writes tests, triages failures, and dispatches the fixes.</p></div>
       <div class="why-item reveal"><span class="k mono">LAYERED MEMORY</span><h3>A hive remembers.</h3><p>Four memory layers carry architecture decisions, conventions, and hard-won insights across every session and project.</p></div>
     </div>
@@ -518,7 +529,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
       <div>
         <span class="eyebrow">// Open source · Apache 2.0</span>
         <h2>Built shipping real products. Open to yours.</h2>
-        <p>Hive is Apache 2.0, built at Firefly Events while shipping production software — every workflow in it earned its place on a real deadline. The architecture is deliberately edge-extensible: agents, skills, workflows, and teams all plug in without touching core. If you've ever wanted to shape how AI teams actually work, this is the door.</p>
+        <p>Hive is Apache 2.0, built at Firefly Events while shipping production software — we use it on our own products. The architecture is deliberately edge-extensible: agents, skills, workflows, and teams all plug in without touching core. If you've ever wanted to shape how AI teams actually work, this is the door.</p>
         <a class="btn btn-primary" href="https://github.com/firefly-events/plugin-hive">Join the Hive →</a>
       </div>
       <ul class="contrib">
@@ -534,7 +545,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
 <section class="band">
   <div class="wrap reveal">
     <h2>Put a whole team in your terminal.</h2>
-    <p>One plugin install. Twenty-five specialists. Kickoff to ship.</p>
+    <p>One plugin install. Twenty-eight specialists. Kickoff to ship.</p>
     <a class="btn btn-primary" href="https://github.com/firefly-events/plugin-hive">Get Started</a>
   </div>
 </section>

@@ -1,0 +1,136 @@
+id: link-ttl
+epic: link-expiry
+title: Let a link expire after an optional ttlSeconds
+status: pending
+complexity: low
+methodology: classic
+wave: W1
+action_id: LE-02
+depends_on: [survive-bad-input]
+
+description: |
+  Accept an optional `ttlSeconds` on POST /links, and answer 410 on the redirect
+  and on stats once that time has passed. Links created without it never expire.
+
+  DO
+  - Have `LinkStore.create(url, ttlSeconds)` store `expiresAt` in epoch
+    milliseconds (createdAt + ttlSeconds * 1000), or null without a TTL.
+  - Export `isExpired(link)` from src/store.js: expiresAt is not null and
+    Date.now() >= expiresAt.
+  - Validate ttlSeconds after the URL check. If the key is present it must be a
+    positive safe integer, otherwise answer 400
+    {"error": "ttlSeconds must be a positive integer"}.
+  - On both read routes answer 404 for an unknown code, then 410
+    {"error": "link expired"} for an expired link.
+  - On the redirect route call get(), decide 404 or 410, and only then call hit().
+  - Move the clock in tests with t.mock.method(Date, 'now', ...).
+
+  DO NOT
+  - Change hit(), or read the clock twice in one request.
+  - Delete expired links or add a sweeper. Forgetting one turns its 410 into 404.
+  - Add expiresAt to the POST /links response.
+  - Use sleeps in tests, or add dependencies.
+
+acceptance_criteria:
+  - "Given a link created with ttlSeconds 60, when the clock is at createdAt + 59,999 ms, then GET /:code answers 302 and GET /links/:code answers 200"
+  - "Given that link, when the clock is at createdAt + 60,000 ms, then both routes answer 410 with {\"error\": \"link expired\"}"
+  - "Given a link created without ttlSeconds, when the clock is 300 years ahead, then GET /:code answers 302, and its stats show expiresAt null"
+  - "Given a link with one hit that has expired, when GET /:code is sent again, then the stored hits value is still 1"
+  - "Given ttlSeconds of null, 0, -1, 1.5, \"60\", true or 1e400, when POST /links is sent, then it answers 400 with {\"error\": \"ttlSeconds must be a positive integer\"}"
+  - "Given a valid ttlSeconds, when POST /links is sent, then it answers 201 with only code and url"
+  - "Given an unknown code, when either route is requested, then it answers 404"
+  - "README.md describes ttlSeconds and the 410 on both routes"
+  - "npm test passes, including all earlier tests unchanged"
+
+metric:
+  applies: false
+  justification: "Expiry is an exact rule that the tests verify at the boundary, and linkshort collects no usage metrics that could show a trend."
+
+steps:
+  - id: implement
+    description: Add expiry to src/store.js and src/server.js, and update README.md.
+    agent: backend-developer
+  - id: test
+    description: |
+      Add tests for every acceptance criterion to test/server.test.js and run npm test.
+      Send 1e400 as raw JSON text, because JSON.stringify turns Infinity into null.
+      The hit-count test needs its own createServer(store) so it can read the store.
+    agent: tester
+    depends_on: [implement]
+  - id: review
+    description: Review the change, tests and README against the acceptance criteria and the DO NOT list.
+    agent: reviewer
+    depends_on: [test]
+  - id: integrate
+    description: |
+      The orchestrator updates .pHive/CONTEXT.md, which no team member can write.
+      Then commit to feat/link-expiry. The repo has no remote, so there is nothing to push.
+    agent: backend-developer
+    depends_on: [review]
+
+context:
+  codebase: linkshort
+  tech_stack: {language: javascript, runtime: "node >=20", tests: "node:test"}
+  verification_commands: [npm test]
+  key_files:
+    - path: src/store.js
+      purpose: Creates the link record and holds the expiry rule
+    - path: src/server.js
+      purpose: Validates ttlSeconds and answers 410
+    - path: test/server.test.js
+      purpose: Existing HTTP tests to extend
+    - path: README.md
+      purpose: Documents the three endpoints
+
+files_to_modify:
+  - file: src/store.js
+    change: Add expiresAt to the record and export isExpired
+  - file: src/server.js
+    change: Validate ttlSeconds; answer 410 on both read routes
+  - file: test/server.test.js
+    change: Add expiry and validation tests
+  - file: README.md
+    change: Document ttlSeconds and the 410
+  - file: .pHive/CONTEXT.md
+    change: Add expiresAt to the Link term and define Expired (orchestrator)
+
+code_examples:
+  - title: Record creation to extend
+    file: src/store.js
+    snippet: |
+      const link = { code, url, createdAt: Date.now(), hits: 0 };
+      this.#links.set(code, link);
+      return link;
+  - title: Existing validation pattern to follow
+    file: src/server.js
+    snippet: |
+      if (!isHttpUrl(body?.url)) {
+        return sendJson(res, 400, { error: 'url must be http or https' });
+      }
+
+design_decisions:
+  - decision: ttlSeconds null is rejected
+    rationale: Only leaving the key out means never. Confirmed by the user.
+  - decision: expiresAt appears in stats but not in the POST response
+    rationale: Stats already returns the full record. Confirmed by the user.
+  - decision: Expired links stay in memory until restart
+    rationale: A 410 depends on remembering the link. Confirmed by the user.
+
+cross_cutting:
+  - concern: documentation
+    action: "README.md endpoint list: add optional ttlSeconds to POST /links and the 410 to GET /:code and GET /links/:code. .pHive/CONTEXT.md: add expiresAt to Link and define Expired."
+
+risks:
+  - severity: medium
+    description: A hit could be counted on an expired link
+    mitigation: Check expiry before hit(), and assert the stored count.
+  - severity: medium
+    description: A TTL that overflows to Infinity would show as null, meaning never expires
+    mitigation: Number.isSafeInteger rejects it, and 1e400 is a test case.
+
+references:
+  - path: .pHive/CONTEXT.md
+    relevant_excerpt: |
+      - **Link** — The stored record for one shortened URL: `code`, `url`, `createdAt` (epoch milliseconds) and `hits`.
+      - **Hit** — One redirect served for a code. Reading stats does not count as a hit.
+      - **Stats** — The full link record, returned by `GET /links/:code`.
