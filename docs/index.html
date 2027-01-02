@@ -355,11 +355,11 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
     <div class="hero-term">
       <div class="term-bar"><i style="background:#E8971C"></i><i style="background:#FFCD61"></i><i style="background:#E85FA0"></i></div>
       <div class="term-body">
-        <div><span class="c">›</span> <span class="p">/hive:kickoff</span></div>
+        <div><span class="c">›</span> <span class="p">/plugin-hive:kickoff</span></div>
         <div><span class="g">✓</span> <span class="t">north star set · roster online</span></div>
-        <div><span class="c">›</span> <span class="p">/hive:plan</span> <span class="t">"add checkout flow"</span></div>
+        <div><span class="c">›</span> <span class="p">/plugin-hive:plan</span> <span class="t">"add checkout flow"</span></div>
         <div><span class="g">✓</span> <span class="t">epic · 7 stories · dependency-tracked</span></div>
-        <div><span class="c">›</span> <span class="p">/hive:execute</span> <span class="c">— swarm at station…</span></div>
+        <div><span class="c">›</span> <span class="p">/plugin-hive:execute</span> <span class="c">— swarm at station…</span></div>
       </div>
     </div>
   </div>
@@ -419,12 +419,12 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
       <h2>Six phases. Human gates between them.</h2>
     </div>
     <div class="pipe" id="pipe">
-      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">01</span><h3>Kickoff</h3><p>Discover the codebase or shape the greenfield vision; set the north star.</p><span class="cmd">/hive:kickoff</span></div>
-      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">02</span><h3>Plan</h3><p>Decompose requirements into an epic of dependency-tracked stories.</p><span class="cmd">/hive:plan</span></div>
-      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">03</span><h3>Execute</h3><p>The swarm implements stories in parallel, each agent at its station.</p><span class="cmd">/hive:execute</span></div>
-      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">04</span><h3>Review</h3><p>Structured, adversarial code review — findings become revision loops.</p><span class="cmd">/hive:review</span></div>
-      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">05</span><h3>Test</h3><p>The five-agent test swarm exercises the build and files what it finds.</p><span class="cmd">/hive:test</span></div>
-      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">06</span><h3>Ship</h3><p>Reconcile, version, release — with a human holding the final gate.</p><span class="cmd">/hive:ship</span></div>
+      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">01</span><h3>Kickoff</h3><p>Discover the codebase or shape the greenfield vision; set the north star.</p><span class="cmd">/plugin-hive:kickoff</span></div>
+      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">02</span><h3>Plan</h3><p>Decompose requirements into an epic of dependency-tracked stories.</p><span class="cmd">/plugin-hive:plan</span></div>
+      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">03</span><h3>Execute</h3><p>The swarm implements stories in parallel, each agent at its station.</p><span class="cmd">/plugin-hive:execute</span></div>
+      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">04</span><h3>Review</h3><p>Structured, adversarial code review — findings become revision loops.</p><span class="cmd">/plugin-hive:review</span></div>
+      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">05</span><h3>Test</h3><p>The five-agent test swarm exercises the build and files what it finds.</p><span class="cmd">/plugin-hive:test</span></div>
+      <div class="step"><div class="node"><svg viewBox="0 0 64 64"><use href="#hexmark"/></svg></div><span class="num mono">06</span><h3>Ship</h3><p>Reconcile, version, release — with a human holding the final gate.</p><span class="cmd">/plugin-hive:ship</span></div>
     </div>
   </div>
 </section>
@@ -468,7 +468,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
       <div class="sub reveal"><span class="lbl">multica</span><span class="tier">the meta-harness</span>
         <h3>DAG execution substrate</h3>
         <p>Issue- and task-driven stories, parallel git worktrees, a managed daemon keeping the swarm honest.</p>
-        <div class="use"><span>USE WHEN</span>Big epic, parallel stories, managed &amp; resumable runs. Opt in with <span class="mono">/hive:multica-init</span>.</div></div>
+        <div class="use"><span>USE WHEN</span>Big epic, parallel stories, managed &amp; resumable runs. Opt in with <span class="mono">/plugin-hive:multica-init</span>.</div></div>
     </div>
     <p class="note reveal">Three engines today. The substrate contract is open — bring your own tomorrow.</p>
   </div>
@@ -481,7 +481,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
       <div class="reveal">
         <span class="eyebrow">// Layered memory</span>
         <h2 class="display" style="font-size:clamp(28px,4vw,42px);margin:14px 0 16px">Your agents stop forgetting.</h2>
-        <p>Most agent teams wake up with amnesia. Hive's memory is layered — each level optional, each compounding on the last. Session insights become team knowledge; team knowledge becomes queryable provenance. Ask <span class="mono" style="color:var(--cyan)">/hive:why</span> and the knowledge graph answers with the decision, the context, and the chain of reasoning behind it — no git archaeology. And memory travels across projects, so lessons from one product make the next one faster.</p>
+        <p>Most agent teams wake up with amnesia. Hive's memory is layered — each level optional, each compounding on the last. Session insights become team knowledge; team knowledge becomes queryable provenance. Decisions can be recorded with their date, epic and the agent that made them. And memory travels across projects, so lessons from one product make the next one faster.</p>
       </div>
       <figure class="art-frame reveal">
         <img src="assets/art-memory-layers.png" alt="Four translucent hexagonal memory layers stacked in depth — L0 session to L3 semantic index — joined by a rising signal thread" loading="lazy"/>
@@ -490,7 +490,7 @@ footer{border-top:1px solid var(--glass-border);padding:52px 0}
     <div class="layers reveal" style="margin-top:44px">
       <div class="layer"><div class="lv">L0<small>SESSION</small></div><p>Per-session insights, harvested as agents work. Free, automatic.</p></div>
       <div class="layer"><div class="lv">L1<small>TEAM WIKI</small></div><p>Compiled team memory — conventions, decisions, gotchas. The wiki your team never wrote by hand.</p></div>
-      <div class="layer"><div class="lv">L2<small>KNOWLEDGE GRAPH</small></div><p>Decision provenance as a graph. Trace any choice back to its reasons with <span class="cmd">/hive:why</span>. <em>Opt-in.</em></p></div>
+      <div class="layer"><div class="lv">L2<small>KNOWLEDGE GRAPH</small></div><p>Decision provenance as a graph. See when a choice was made, in which epic, and by which agent. <em>Opt-in.</em></p></div>
       <div class="layer"><div class="lv">L3<small>SEMANTIC INDEX</small></div><p>Optional ChromaDB layer for semantic recall across everything above. <em>Opt-in.</em></p></div>
     </div>
   </div>
