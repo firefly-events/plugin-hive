@@ -184,7 +184,7 @@ execution:
   mode: multica          # values: multica | local (default)
 ```
 
-**Env override** — `HIVE_EXECUTION_MODE` overrides the `execution.mode` knob for a single run:
+**Env override** — `HIVE_EXECUTION_MODE` overrides the `execution.mode` knob for a single run (the old name `HIVE_EXECUTE_MODE` still works):
 
 ```bash
 HIVE_EXECUTION_MODE=multica /hive:execute my-epic
@@ -194,7 +194,7 @@ Precedence (highest → lowest):
 
 1. Explicit `binding` arg passed to the executor
 2. `HIVE_EXECUTION_MODE` env var
-3. `planning.mode` / `execution.mode` config knob
+3. `planning.mode` / `execution.mode` in `hive.config.yaml`, then in `.pHive/hive.config.yaml`
 4. Default: `local` (shells `claude --print` in-process)
 
 ### Operational prerequisites

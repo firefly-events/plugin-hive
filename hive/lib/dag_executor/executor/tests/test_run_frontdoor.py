@@ -46,8 +46,8 @@ def _write_workflow(tmp_path: Path) -> Path:
 
 # ---- binding selection -------------------------------------------------
 
-def test_resolve_binding_defaults_to_local():
-    name, spawn = resolve_spawn_binding(None, env={})
+def test_resolve_binding_defaults_to_local(tmp_path):
+    name, spawn = resolve_spawn_binding(None, env={}, repo_root=tmp_path)
     assert name == "local"
     assert isinstance(spawn, LocalAgentSpawn)
 
@@ -168,3 +168,54 @@ def test_run_episode_hook_exception_does_not_suppress_original_error(tmp_path):
 
     with pytest.raises(AgentHandlerError, match="intentional spawn failure"):
         run(wf, spawn=_FailingSpawn(), run_id="fail-run2", episode_hook=bad_hook)
+
+
+# ---------------------------------------------------------------------------
+# #363 — one env name and one config file for the dispatcher and the runner
+# ---------------------------------------------------------------------------
+
+
+def _write_mode(path: Path, mode: str, flow: str = "execution") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"{flow}:\n  mode: {mode}\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", ["HIVE_EXECUTION_MODE", "HIVE_EXECUTE_MODE"])
+def test_either_env_name_selects_the_binding(name, tmp_path):
+    assert resolve_spawn_binding(env={name: "multica"}, repo_root=tmp_path)[0] == "multica"
+
+
+def test_documented_env_name_wins_over_the_old_one(tmp_path):
+    env = {"HIVE_EXECUTION_MODE": "local", "HIVE_EXECUTE_MODE": "multica"}
+    assert resolve_spawn_binding(env=env, repo_root=tmp_path)[0] == "local"
+
+
+def test_old_execute_name_does_not_affect_plan(tmp_path):
+    env = {"HIVE_EXECUTE_MODE": "multica"}
+    assert resolve_spawn_binding(env=env, repo_root=tmp_path, flow="planning")[0] == "local"
+
+
+@pytest.mark.parametrize("rel", ["hive.config.yaml", ".pHive/hive.config.yaml"])
+def test_either_config_file_selects_the_binding(rel, tmp_path):
+    _write_mode(tmp_path / rel, "multica")
+    assert resolve_spawn_binding(env={}, repo_root=tmp_path)[0] == "multica"
+
+
+def test_root_config_wins_over_the_state_dir_config(tmp_path):
+    _write_mode(tmp_path / "hive.config.yaml", "local")
+    _write_mode(tmp_path / ".pHive" / "hive.config.yaml", "multica")
+    assert resolve_spawn_binding(env={}, repo_root=tmp_path)[0] == "local"
+
+
+@pytest.mark.parametrize("mode", ["auto", "sequential", "team"])
+def test_in_session_modes_mean_local_for_the_runner(mode, tmp_path):
+    _write_mode(tmp_path / "hive.config.yaml", mode)
+    assert resolve_spawn_binding(env={}, repo_root=tmp_path)[0] == "local"
+    assert resolve_spawn_binding(env={"HIVE_EXECUTION_MODE": mode}, repo_root=tmp_path)[0] == "local"
+
+
+def test_mode_the_runner_cannot_provide_is_refused(tmp_path):
+    """Asking for an isolated container must never quietly run on the host."""
+    _write_mode(tmp_path / "hive.config.yaml", "sandcastle")
+    with pytest.raises(ValueError, match="sandcastle"):
+        resolve_spawn_binding(env={}, repo_root=tmp_path)

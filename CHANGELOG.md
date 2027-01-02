@@ -11,6 +11,16 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- **`/execute` no longer passes when a local agent did nothing** (#361). With the graph
+  runner in local mode, the gate asks Git whether the implement step changed a file or made
+  a commit, and fails if it did neither. Local agents now run in the project folder.
+- **No `forced_stop` file after every turn** (#362). The Stop hook writes a record only when
+  the session stopped with a story still running, and names the epic and story.
+- **One setting for where agents run** (#363). `HIVE_EXECUTION_MODE` and `execution.mode` in
+  `hive.config.yaml` work for both `/execute` and the graph runner. `HIVE_EXECUTE_MODE` and
+  `.pHive/hive.config.yaml` still work.
+- **Kickoff leaves a tree that `/plan` accepts** (#362). It adds Hive's runtime files to
+  `.gitignore` and says to commit before planning.
 - **Hooks no-op outside Hive projects** (PANT-1651). The globally registered Stop,
   PreToolUse(Agent) and SessionStart hooks exit 0 without writing anything unless the
   session's project has `hive.config.yaml` (root or `.pHive/`). Previously a session in

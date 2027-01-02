@@ -392,7 +392,7 @@ execution:
 
 Env override for a single run: `HIVE_EXECUTION_MODE=multica`.
 
-Precedence: explicit binding arg → `HIVE_EXECUTION_MODE` → config knob → default (`local`).
+Precedence: explicit binding arg → `HIVE_EXECUTION_MODE` (old name: `HIVE_EXECUTE_MODE`) → root `hive.config.yaml` → `.pHive/hive.config.yaml` → default (`local`).
 
 ### Operational prerequisites
 
