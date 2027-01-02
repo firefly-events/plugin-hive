@@ -1,0 +1,32 @@
+name: link-expiry
+title: Optional link expiry and crash fixes
+description: Links can expire after an optional ttlSeconds, and bad input no longer stops the server.
+target_codebase: linkshort
+methodology: classic
+version_bump: minor
+sidecar_retention: transient
+
+git_flow:
+  base_branch: main
+  branch_strategy: per-epic
+
+planning_team:
+  matched_tags: [data]
+  roster: [researcher, technical-writer, tpm, architect]
+  per_tag_reasoning:
+    data: "The stored link record gains an expiresAt field."
+  confidence: matched
+  gate_decisions:
+    data: included
+  # The orchestrator did the researcher and technical-writer work itself because
+  # the codebase is about 95 lines. tpm and architect ran as separate agents.
+
+stories:
+  - id: survive-bad-input
+    title: Answer bad request targets and non-Latin links instead of crashing
+    complexity: low
+    depends_on: []
+  - id: link-ttl
+    title: Let a link expire after an optional ttlSeconds
+    complexity: low
+    depends_on: [survive-bad-input]
