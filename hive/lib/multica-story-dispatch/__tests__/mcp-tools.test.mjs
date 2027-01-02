@@ -6,6 +6,7 @@
  *  2. multica_epic_status and multica_write_state produce output that is
  *     byte-equivalent to a direct cli.mjs invocation (parity AC).
  *  3. A cli.mjs non-zero exit is surfaced as a JSON-RPC error (not a crash).
+ *  4. Without Multica config the server still connects but lists no tools.
  *
  * Approach: spawn mcp-tools.mjs as a child process, write JSON-RPC messages
  * to its stdin, and read newline-delimited responses from stdout — the same
@@ -27,6 +28,15 @@ const execAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MCP_SERVER = path.join(__dirname, '..', 'mcp-tools.mjs');
 const CLI = path.join(__dirname, '..', 'cli.mjs');
+
+// The server hides its tools until Multica is configured; these fake values
+// turn it on. No test here talks to a Multica server.
+const MULTICA_ENV = {
+  MULTICA_SERVER_URL: 'http://127.0.0.1:1',
+  MULTICA_TOKEN: 'test-token',
+  MULTICA_WORKSPACE_ID: '00000000-0000-0000-0000-000000000000',
+};
+const CONFIGURED_ENV = { ...process.env, ...MULTICA_ENV };
 
 // ── MCP client helper ────────────────────────────────────────────────────────
 
@@ -82,7 +92,7 @@ class McpClient {
 async function startMcpServer(env = {}) {
   const proc = spawn(process.execPath, [MCP_SERVER], {
     stdio: ['pipe', 'pipe', 'pipe'],
-    env: { ...process.env, ...env },
+    env: { ...CONFIGURED_ENV, ...env },
   });
   const client = new McpClient(proc);
   const initResp = await client.send('initialize', {
@@ -119,7 +129,10 @@ test('stateless MCP compat (PLU-542): tools/list works without an initialize han
   // a spec-compliance flag, not a gate. Skip startMcpServer() (which sends
   // initialize) and go straight to tools/list on a fresh process — the
   // handler never fires, which must be a no-op, not a broken tools/list.
-  const proc = spawn(process.execPath, [MCP_SERVER], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const proc = spawn(process.execPath, [MCP_SERVER], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    env: CONFIGURED_ENV,
+  });
   const client = new McpClient(proc);
   try {
     const resp = await client.send('tools/list', {});
@@ -151,7 +164,10 @@ test('initialize echoes a supported client protocolVersion unchanged', async () 
 });
 
 test('initialize returns the latest supported version when protocolVersion is omitted', async () => {
-  const proc = spawn(process.execPath, [MCP_SERVER], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const proc = spawn(process.execPath, [MCP_SERVER], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    env: CONFIGURED_ENV,
+  });
   const client = new McpClient(proc);
   try {
     const resp = await client.send('initialize', { clientInfo: { name: 'test', version: '0.0.0' } });
@@ -164,7 +180,10 @@ test('initialize returns the latest supported version when protocolVersion is om
 });
 
 test('initialize negotiates an unsupported client version to the latest supported version', async () => {
-  const proc = spawn(process.execPath, [MCP_SERVER], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const proc = spawn(process.execPath, [MCP_SERVER], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    env: CONFIGURED_ENV,
+  });
   const client = new McpClient(proc);
   try {
     const resp = await client.send('initialize', { protocolVersion: '2099-01-01' });
@@ -316,5 +335,74 @@ test('cli.mjs non-zero exit surfaces as JSON-RPC error', async () => {
   } finally {
     await client.close();
     await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Without Multica config: connect cleanly, list nothing, refuse calls.
+async function startUnconfiguredServer() {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'hive-mcp-nomultica-'));
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  for (const key of Object.keys(MULTICA_ENV)) delete env[key];
+  const proc = spawn(process.execPath, [MCP_SERVER], { stdio: ['pipe', 'pipe', 'pipe'], env });
+  return { client: new McpClient(proc), home };
+}
+
+test('without Multica config the server still answers initialize', async () => {
+  const { client, home } = await startUnconfiguredServer();
+  try {
+    const resp = await client.send('initialize', { protocolVersion: '2024-11-05' });
+    assert.equal(resp.result?.serverInfo?.name, 'hermes-multica');
+  } finally {
+    await client.close();
+    await fs.rm(home, { recursive: true, force: true });
+  }
+});
+
+test('without Multica config tools/list is empty', async () => {
+  const { client, home } = await startUnconfiguredServer();
+  try {
+    const resp = await client.send('tools/list', {});
+    assert.deepEqual(resp.result?.tools, []);
+  } finally {
+    await client.close();
+    await fs.rm(home, { recursive: true, force: true });
+  }
+});
+
+test('without Multica config tools/call explains how to turn it on', async () => {
+  const { client, home } = await startUnconfiguredServer();
+  try {
+    const resp = await client.send('tools/call', {
+      name: 'multica_epic_status',
+      arguments: { epic_handle: 'test-epic' },
+    });
+    assert.equal(resp.error?.code, -32000);
+    assert.match(resp.error?.message ?? '', /Multica is not configured/);
+  } finally {
+    await client.close();
+    await fs.rm(home, { recursive: true, force: true });
+  }
+});
+
+test('~/.multica/config.json alone turns the tools on', async () => {
+  const { client, home } = await (async () => {
+    const h = await fs.mkdtemp(path.join(os.tmpdir(), 'hive-mcp-cfgfile-'));
+    await fs.mkdir(path.join(h, '.multica'));
+    await fs.writeFile(path.join(h, '.multica', 'config.json'), JSON.stringify({
+      server_url: MULTICA_ENV.MULTICA_SERVER_URL,
+      token: MULTICA_ENV.MULTICA_TOKEN,
+      workspace_id: MULTICA_ENV.MULTICA_WORKSPACE_ID,
+    }));
+    const env = { ...process.env, HOME: h, USERPROFILE: h };
+    for (const key of Object.keys(MULTICA_ENV)) delete env[key];
+    const proc = spawn(process.execPath, [MCP_SERVER], { stdio: ['pipe', 'pipe', 'pipe'], env });
+    return { client: new McpClient(proc), home: h };
+  })();
+  try {
+    const resp = await client.send('tools/list', {});
+    assert.equal(resp.result?.tools?.length, 7);
+  } finally {
+    await client.close();
+    await fs.rm(home, { recursive: true, force: true });
   }
 });

@@ -40,6 +40,15 @@ This module reuses the direct-fetch, timeout, JSON parsing, response error envel
 
 The per-story execute-mode caller is expected to be documented in [`skills/hive/skills/execute-mode-multica/SKILL.md`](../../../skills/hive/skills/execute-mode-multica/SKILL.md) in the s3 follow-up.
 
+## Off until Multica is configured
+
+The plugin starts `mcp-tools.mjs` in every session. Until `MULTICA_SERVER_URL`,
+`MULTICA_TOKEN` and `MULTICA_WORKSPACE_ID` are set (env vars or
+`~/.multica/config.json`, read by `config.mjs` exactly as `cli.mjs` reads them),
+the server answers `initialize` so Claude Code shows it as connected, returns an
+empty `tools/list`, and rejects `tools/call` with a message saying what to set.
+The check runs once at startup, so a new session picks up new settings.
+
 ## Stateless MCP compat note
 
 This bridge has two distinct wires, governed by two different contracts. Both are

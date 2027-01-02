@@ -39,6 +39,13 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   session started in a subfolder they use the project above it, up to the Git root.
 - **Kickoff leaves a tree that `/plan` accepts** (#362). It adds Hive's runtime files to
   `.gitignore` and says to commit before planning.
+- **A new install shows no failed MCP servers** (#344). `.mcp.json` started `openai-image` and
+  `hermes-multica` from paths relative to the session folder, so both failed to connect in any
+  project but this repo. They now start from `${CLAUDE_PLUGIN_ROOT}`. To run the servers from a
+  checkout of this repo, start Claude Code with `--plugin-dir <checkout>`.
+- **`hermes-multica` stays off until Multica is configured** (#344). Without `MULTICA_SERVER_URL`,
+  `MULTICA_TOKEN` and `MULTICA_WORKSPACE_ID` (or `~/.multica/config.json`) it connects but lists
+  no tools. Set them and start a new session to turn it on.
 
 ## [2.16.0] - 2026-07-22
 

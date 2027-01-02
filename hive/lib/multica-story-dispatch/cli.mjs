@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -17,6 +15,7 @@ import {
   fetchPriorExperienceSection,
 } from './index.mjs';
 
+import { loadConfig } from './config.mjs';
 import { pollTaskUntilTerminal, writeMulticaRunEpisode } from './episode-sync.mjs';
 import {
   readHermesReconcilerState,
@@ -47,32 +46,6 @@ function writeBriefProvenance(description, digest, taskId) {
   const marker =
     `<!-- hive-dispatch-provenance: brief-sha256=${digest}; task-id=${taskId} -->`;
   return `${marker}\n${stripBriefProvenance(description)}`;
-}
-
-// ── Config ────────────────────────────────────────────────────────────────────
-
-async function loadConfig() {
-  let fileConfig = {};
-  try {
-    const configPath = path.join(os.homedir(), '.multica', 'config.json');
-    const raw = await fs.readFile(configPath, 'utf8');
-    fileConfig = JSON.parse(raw);
-  } catch {
-    // config file is optional; env vars may supply everything
-  }
-
-  return {
-    serverUrl:
-      process.env.MULTICA_SERVER_URL ||
-      fileConfig.server_url ||
-      fileConfig.serverUrl ||
-      fileConfig.url,
-    token: process.env.MULTICA_TOKEN || fileConfig.token,
-    workspaceId:
-      process.env.MULTICA_WORKSPACE_ID ||
-      fileConfig.workspace_id ||
-      fileConfig.workspaceId,
-  };
 }
 
 // ── Arg parsing ───────────────────────────────────────────────────────────────
