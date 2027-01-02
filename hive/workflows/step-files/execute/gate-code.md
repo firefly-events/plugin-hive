@@ -11,6 +11,12 @@ an empty-test condition masquerading as a green run.
 test_artifacts must not be empty
 ```
 
+In local mode the gate also needs proof from Git that the code was written. The runner compares the
+repository before and after the implement step and records the answer as `tree_changed`.
+If every implement step that ran changed no file and made no commit, the gate fails, whatever the report says.
+Hive's own state files do not count. With Multica the input is absent, because
+reconcile already fetches and merges the agent's commit.
+
 ## Retry policy
 
 On gate failure, the upstream `test` node re-runs up to `retry.max_attempts` times
@@ -22,6 +28,7 @@ no LOOP primitive.
 | Name            | Source      | Required | Notes                        |
 |-----------------|-------------|----------|------------------------------|
 | `test_artifacts`| step_output | required | Ref from the `test` node.    |
+| `backend_tree_changed`, `frontend_tree_changed` | step_output | optional | Set in local mode only. |
 
 ## Outputs
 

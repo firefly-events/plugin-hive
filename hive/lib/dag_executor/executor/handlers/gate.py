@@ -46,6 +46,27 @@ def _is_empty(value: Any) -> bool:
     return False
 
 
+def _require_changed_tree(node: Any, inputs: dict[str, Any]) -> None:
+    """Fail when every local agent this gate vouches for left the repo untouched.
+
+    A gate opts in by binding its producers' ``tree_changed`` output. AgentHandler
+    sets it to True or False in local runs only, so anything else means "not a
+    local run, or that step was skipped" and proves nothing.
+    """
+    evidence = {
+        b.step_id: inputs.get(b.name)
+        for b in getattr(node, "inputs", None) or []
+        if b.output_name == "tree_changed" and isinstance(inputs.get(b.name), bool)
+    }
+    if evidence and not any(evidence.values()):
+        raise GateFailedError(
+            f"gate node {node.id!r}: {', '.join(map(repr, sorted(evidence)))} "
+            "changed no file and made no commit, whatever it reported. (This "
+            "check needs the project to be a Git repository, and the agent to "
+            "be allowed to edit files.)"
+        )
+
+
 class GateHandler:
     """Evaluates simple presence-style gate predicates."""
 
@@ -68,6 +89,8 @@ class GateHandler:
             raise GateFailedError(
                 f"gate node {node.id!r} has no gate predicate"
             )
+
+        _require_changed_tree(node, inputs)
 
         # Presence check: "{name} must not be empty"
         match = _NOT_EMPTY.match(predicate)

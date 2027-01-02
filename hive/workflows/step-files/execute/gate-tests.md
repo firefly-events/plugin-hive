@@ -12,6 +12,12 @@ the pre-written failing tests) actually exists in the tree.
 implementation must not be empty
 ```
 
+In local mode the gate also needs proof from Git that the code was written. The runner compares the
+repository before and after the implement step and records the answer as `tree_changed`.
+If the step changed no file and made no commit, the gate fails, whatever the report says.
+Hive's own state files do not count. With Multica the input is absent, because
+reconcile already fetches and merges the agent's commit.
+
 ## Retry policy
 
 On gate failure, the upstream `implement` node re-runs up to `retry.max_attempts`
@@ -23,6 +29,7 @@ loop, no LOOP primitive.
 | Name             | Source      | Required | Notes                             |
 |------------------|-------------|----------|-----------------------------------|
 | `implementation` | step_output | required | Ref from the `implement` node.    |
+| `tree_changed` | step_output | optional | Set in local mode only. |
 
 ## Outputs
 

@@ -559,10 +559,10 @@ def test_branch_contract_empty_without_resolvable_remote(tmp_path):
 
 
 # NOTE: a prior #21 attempt keyed agent failure off a `.pHive/interrupts/*.yaml`
-# `forced_stop` marker. That was wrong — hooks/stop-interrupt-capture.sh writes
-# that marker UNCONDITIONALLY on every Claude Code Stop event (normal session end
-# included), so every agent work_dir has it, successful ones too. The marker is
-# not a failure signal; that detection was reverted.
+# `forced_stop` marker. That was wrong — at the time the Stop hook wrote that
+# marker on every Stop event, normal session end included (fixed in #362). It
+# still says "a story was left running", not "this agent failed"; that detection
+# was reverted.
 
 
 # ── #22: under-run guard (Multica binding) ────────────────────────────────────

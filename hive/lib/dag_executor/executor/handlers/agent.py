@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from ..errors import AgentHandlerError
+from ..tree_state import tree_changed, tree_fingerprint
 
 
 # Spawn-supplied metadata keys (commit/task bookkeeping derived from the agent's
@@ -41,6 +42,8 @@ _SPAWN_METADATA_OUTPUTS = frozenset(
         "task_id",
         "agent_id",
         "tracker_id",
+        # Set by AgentHandler in local mode, never asked of an agent (#361).
+        "tree_changed",
     }
 )
 
@@ -173,9 +176,18 @@ class LocalAgentSpawn:
         *,
         timeout_ms: int = _DEFAULT_TIMEOUT_MS,
         claude_bin: str = "claude",
+        repo_root: Path | str | None = None,
     ) -> None:
         self._timeout_ms = timeout_ms
         self._claude_bin = claude_bin
+        # The driver may run anywhere; the agent has to work in the project the
+        # gates check. None keeps the driver's own folder.
+        self._repo_root = Path(repo_root) if repo_root is not None else None
+
+    @property
+    def work_root(self) -> Path:
+        """The folder the agent works in."""
+        return self._repo_root if self._repo_root is not None else Path.cwd()
 
     # ------------------------------------------------------------------
     # AgentSpawn Protocol
@@ -240,6 +252,7 @@ class LocalAgentSpawn:
                 text=True,
                 capture_output=True,
                 timeout=timeout_s,
+                cwd=self._repo_root,
             )
         except subprocess.TimeoutExpired as exc:
             raise AgentHandlerError(
@@ -1037,9 +1050,15 @@ class AgentHandler:
         # (covers ALL Multica agent nodes; no per-node `retry:` needed). Scoped to
         # MulticaAgentSpawn: local/test spawns return canned/explicit outputs and
         # an empty one is intentional. (NOT keyed off the forced_stop interrupt
-        # marker, which is written on every Stop event and is not a failure
-        # signal.)
+        # marker: it says a story was left running, not that an agent failed.)
         is_multica = isinstance(self._spawn, MulticaAgentSpawn)
+        # A local agent's claim is not evidence (#361). For a step that declares
+        # `tree_changed`, ask Git before and after; the /execute gates read it.
+        checks_tree = isinstance(self._spawn, LocalAgentSpawn) and any(
+            getattr(o, "name", None) == "tree_changed"
+            for o in (getattr(node, "outputs", None) or [])
+        )
+        tree_before = tree_fingerprint(self._spawn.work_root) if checks_tree else None
         semantic_outputs = [
             getattr(o, "name", None)
             for o in (getattr(node, "outputs", None) or [])
@@ -1164,6 +1183,13 @@ class AgentHandler:
                 story_id=story_id,
                 slug=insight_slug,
                 run_id=run_id,
+            )
+
+        # Git's answer replaces anything the agent said about it.
+        if checks_tree:
+            outputs = dict(outputs)
+            outputs["tree_changed"] = tree_changed(
+                tree_before, tree_fingerprint(self._spawn.work_root)
             )
 
         return NodeOutput(outputs=outputs)
