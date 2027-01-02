@@ -98,7 +98,7 @@ Agent(
 **Completion contract (tmux/`Agent(name:)` path only — E5 s1):** this is the
 only dispatch path `SubagentStop` fires for, and `hooks/notify-agent-complete.sh`
 derives its verdict solely from the agent's own transcript, the last
-`write-task-status.sh` command it ran (no exit-status field exists in the payload — see
+`write-task-status.sh` command it ran on its own and without error (no exit-status field exists in the payload — see
 `.pHive/epics/e5-execution-loop/docs/design-discussion.md` §2, §4 R1). Append
 this instruction to the assembled task prompt so every tmux-dispatched agent
 reports its result as its last action. Canonical source of this block:
@@ -108,11 +108,14 @@ byte-identical block for named-teammate spawns; keep both copies in sync:
 
 ```
 ## Completion Contract
-Before you finish, as your LAST action, run exactly one of:
+Before you finish, after you have read the results of your checks, run exactly
+one of these as your LAST action, as a separate command with nothing else in it:
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
 Use "success" only if every acceptance criterion for this task was met and
-all required tests pass. Use "failure" otherwise. If you skip this step the
+all required tests pass. Use "failure" otherwise. Do not chain it to another
+command (no &&, ||, ; or if): a chained report is not counted. If you are given
+more work afterwards, report again when that is done. If you skip this step the
 result is recorded as unknown, and the story is not counted as done even if
 your work was correct.
 ```

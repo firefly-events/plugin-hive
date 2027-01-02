@@ -165,6 +165,11 @@ function isMarkerFresh(marker, task) {
   return writtenAtMs >= startedAtMs;
 }
 
+/** False for "unknown" (or anything else): the agent gave no outcome. */
+function isReported(marker) {
+  return marker?.verdict === 'success' || marker?.verdict === 'failure';
+}
+
 async function readCompletionMarker(markerRoot, agentId) {
   if (!agentId) return null;
   try {
@@ -201,6 +206,7 @@ export async function pollTaskUntilTerminal(opts) {
   let consecutiveFailures = 0;
   let previousStatus;
   let currentTask = null;
+  let unreportedTask = null; // the task whose agent stopped without a verdict
   const markerRoot = path.join(stateDir ?? resolveStateDir(), 'agent-complete');
 
   while (Date.now() - started < maxWallClockMs) {
@@ -215,9 +221,10 @@ export async function pollTaskUntilTerminal(opts) {
         // agent_id — do not trust it. Delete so it can't confuse a later
         // iteration either, and fall through to the ordinary HTTP poll below.
         await deleteCompletionMarker(markerRoot, currentTask.agent_id);
-      } else if (marker && !['success', 'failure'].includes(marker.verdict)) {
-        // "unknown": the agent stopped without reporting (#361). That is not an
-        // outcome, so let the server's own task status decide below.
+      } else if (marker && !isReported(marker)) {
+        // The agent stopped without reporting (#361). The task may still go on,
+        // so keep polling, but it can no longer end as "completed" (see below).
+        unreportedTask = taskId(currentTask) ?? currentTask.agent_id;
         await deleteCompletionMarker(markerRoot, currentTask.agent_id);
       } else if (marker) {
         await deleteCompletionMarker(markerRoot, currentTask.agent_id);
@@ -271,14 +278,25 @@ export async function pollTaskUntilTerminal(opts) {
 
       if (TERMINAL_STATUSES.has(status)) {
         const id = taskId(currentTask);
+        // A marker can also land together with the server's own "completed".
+        const marker = await readCompletionMarker(markerRoot, currentTask?.agent_id);
+        if (marker && isMarkerFresh(marker, currentTask)) {
+          if (isReported(marker)) continue; // the fast path above reads it
+          unreportedTask = id ?? currentTask.agent_id;
+          await deleteCompletionMarker(markerRoot, currentTask.agent_id);
+        }
+        const unreported =
+          status === 'completed' && unreportedTask && unreportedTask === (id ?? currentTask?.agent_id);
         const messages = id
           ? normalizeMessages(
               await httpJson(taskMessagesUrl(serverUrl, workspaceId, id), { token }),
             ).slice(-messagesCaptureMax)
           : [];
         return {
-          status,
-          notes: taskNotes(currentTask),
+          status: unreported ? 'unknown' : status,
+          notes: unreported
+            ? 'Multica says completed, but the agent stopped without reporting success or failure'
+            : taskNotes(currentTask),
           messages,
           task_id: id,
           agent_id: currentTask?.agent_id ?? null,
@@ -326,7 +344,7 @@ function markerStatus(status) {
   if (status === 'completed') return 'passed';
   if (status === 'failed') return 'failed';
   if (status === 'cancelled') return 'cancelled';
-  return 'failed';
+  return 'failed'; // includes 'unknown': not proven done, so never 'passed'
 }
 
 function normalizeCompletionKind(terminal) {

@@ -30,11 +30,14 @@ ${HIVE_STATE_DIR}/episodes/{epic-id}/{story-id}/. When this story
 completes, report back.
 
 ## Completion Contract
-Before you finish, as your LAST action, run exactly one of:
+Before you finish, after you have read the results of your checks, run exactly
+one of these as your LAST action, as a separate command with nothing else in it:
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" success
   bash "${CLAUDE_PLUGIN_ROOT}/hooks/write-task-status.sh" failure
 Use "success" only if every acceptance criterion for this task was met and
-all required tests pass. Use "failure" otherwise. If you skip this step the
+all required tests pass. Use "failure" otherwise. Do not chain it to another
+command (no &&, ||, ; or if): a chained report is not counted. If you are given
+more work afterwards, report again when that is done. If you skip this step the
 result is recorded as unknown, and the story is not counted as done even if
 your work was correct.
 ```

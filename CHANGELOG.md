@@ -9,6 +9,29 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed
+
+- **An agent that does not report is now `unknown`, not `failure`** (#361). If you read
+  `verdict` in `agent-complete/<agent_id>/complete.json` yourself, treat `unknown` as not done.
+  `verdict_source` is now `agent_transcript`, `not_reported` or `python3_unavailable`.
+- **Agents must send their report as a command of its own** (#361). A report chained to another
+  command (`npm test && write-task-status.sh success`) no longer counts. The instructions Hive
+  gives agents say so; update your own prompts if they include the report.
+
+### Fixed
+
+- **An agent's result comes from its own transcript** (#361). It used to come from a file that
+  all agents in a folder share, so one agent's success could be recorded for the next. A report
+  counts only if it ran without error or denial, and a resumed or forked agent has to report
+  again. A Multica task whose agent left an `unknown` record no longer ends as `completed`.
+- **No `forced_stop` file after every turn** (#362). The Stop hook writes a record only when
+  this session started a story that is still running, and names the epic and story. The record
+  goes away once the story has ended.
+- **The interrupt, agent-result and effort hooks write nothing outside Hive projects** (#362). In a
+  session started in a subfolder they use the project above it, up to the Git root.
+- **Kickoff leaves a tree that `/plan` accepts** (#362). It adds Hive's runtime files to
+  `.gitignore` and says to commit before planning.
+
 ## [2.16.0] - 2026-07-22
 
 ### Version

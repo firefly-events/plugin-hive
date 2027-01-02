@@ -300,6 +300,8 @@ const terminal = await pollTaskUntilTerminal({
 }
 ```
 
+When Multica says `completed` but an agent-complete marker shows that the agent stopped without reporting, the result is `status: 'unknown'`. Treat it as not done: its episode marker is written as `failed`, with the reason in `notes`.
+
 A timeout-cancelled story returns `status: 'cancelled'` and `notes: 'timeout after Ns'`; transport failure after 3 consecutive errors throws `TRANSPORT` (caller catches per-story and writes a failure marker — see Failure modes).
 
 **wr-5 investigation finding — out of reach for the `SubagentStop` completion
