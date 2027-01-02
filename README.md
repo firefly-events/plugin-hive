@@ -51,28 +51,28 @@ If you've found that:
 ```bash
 # Inside any Claude Code session:
 /plugin marketplace add firefly-events/plugin-hive
-/plugin install plugin-hive@firefly-events/plugin-hive
+/plugin install plugin-hive@plugin-hive
 ```
 
 **3. Initialize your project**
 ```bash
-/hive:kickoff        # Discovers codebase & generates team configs
+/plugin-hive:kickoff        # Discovers codebase & generates team configs
 ```
 
 **4. Daily workflow**
 ```bash
-/hive:standup   # Review yesterday, surface blockers
-/hive:plan      # Design → horizontal scan → vertical slice → agent-ready stories
-/hive:execute   # Orchestrator runs stories through dev workflow (research → implement → test → review → integrate)
-/hive:review    # Structured code review (correctness, security, conventions)
-/hive:ship      # Reconcile work, bump version, run release action, mark stories shipped
+/plugin-hive:standup   # Review yesterday, surface blockers
+/plugin-hive:plan      # Design → horizontal scan → vertical slice → agent-ready stories
+/plugin-hive:execute   # Orchestrator runs stories through dev workflow (research → implement → test → review → integrate)
+/plugin-hive:review    # Structured code review (correctness, security, conventions)
+/plugin-hive:ship      # Reconcile work, bump version, run release action, mark stories shipped
 ```
 
 Each story produces a committed, reviewed state. The orchestrator handles coordination; you provide judgment at the planning and review gates.
 
 ### Testing
 
-`/hive:test` runs the test swarm using Playwright (web) and Maestro (mobile) by default. An additional **`actual-manual` tier** is available for vision-cursor fidelity testing — it clicks real pixel-grounded coordinates and verifies each step's outcome, catching render-fidelity failures that the DOM cannot expose.
+`/plugin-hive:test` runs the test swarm using Playwright (web) and Maestro (mobile) by default. An additional **`actual-manual` tier** is available for vision-cursor fidelity testing — it clicks real pixel-grounded coordinates and verifies each step's outcome, catching render-fidelity failures that the DOM cannot expose.
 
 | Mode | How to enable | What it does |
 |------|--------------|--------------|
@@ -88,51 +88,46 @@ Each story produces a committed, reviewed state. The orchestrator handles coordi
 ## Commands
 
 **Core workflow**
-- `/hive:kickoff` — initialize Hive for a project
-- `/hive:standup` — daily ceremony and blockers
-- `/hive:triage` — capture and prioritize bugs/features
-- `/hive:plan` — decompose work into agent-ready stories
-- `/hive:execute` — run stories through implementation workflow
-- `/hive:review` — structured code/PR review
-- `/hive:test` — test swarm for coverage, execution, and bug routing
-- `/hive:ship` — reconcile, bump version, run the release action, mark stories shipped
-- `/hive:status` — active epics, story progress, and drift trend
-- `/hive:ship` — cut a release: reconcile stories, author human-readable changelog prose (draft → operator review → write to `CHANGELOG.md`), verify version bump, run ship target. Changelog format rules live in [`hive/references/changelog-entry-format.md`](hive/references/changelog-entry-format.md).
+- `/plugin-hive:kickoff` — initialize Hive for a project
+- `/plugin-hive:standup` — daily ceremony and blockers
+- `/plugin-hive:triage` — capture and prioritize bugs/features
+- `/plugin-hive:plan` — decompose work into agent-ready stories
+- `/plugin-hive:execute` — run stories through implementation workflow
+- `/plugin-hive:review` — structured code/PR review
+- `/plugin-hive:test` — test swarm for coverage, execution, and bug routing
+- `/plugin-hive:status` — active epics, story progress, and drift trend
+- `/plugin-hive:ship` — cut a release: reconcile stories, author human-readable changelog prose (draft → operator review → write to `CHANGELOG.md`), verify version bump, run ship target. Changelog format rules live in [`hive/references/changelog-entry-format.md`](hive/references/changelog-entry-format.md).
 
 **Design & UI**
-- `/hive:brand-system` — colors, typography, spacing, visual guide
-- `/hive:design` — wireframes and design handoff
-- `/hive:design-system` — W3C design tokens from brand system
-- `/hive:design-review` — critique designs or implementations
-- `/hive:polish-audit` — motion/delight opportunities after UI audit
-- `/hive:visual-qa` — compare implementation against design briefs
-- `/hive:logo-exploration` — generate logo directions and contact sheets
+- `/plugin-hive:brand-system` — colors, typography, spacing, visual guide
+- `/plugin-hive:design` — wireframes and design handoff
+- `/plugin-hive:design-system` — W3C design tokens from brand system
+- `/plugin-hive:design-review` — critique designs or implementations
+- `/plugin-hive:polish-audit` — motion/delight opportunities after UI audit
+- `/plugin-hive:visual-qa` — compare implementation against design briefs
+- `/plugin-hive:logo-exploration` — generate logo directions and contact sheets
 
 **Marketing** _(consumer projects only — not invoked for Hive's own internal work)_
-- `/hive:marketing-campaign` — changelog-driven launch campaign: marketing-strategist derives a campaign brief from what shipped, marketing-copywriter produces copy, ad-creative produces visual concepts and image-gen prompts
+- `/plugin-hive:marketing-campaign` — changelog-driven launch campaign: marketing-strategist derives a campaign brief from what shipped, marketing-copywriter produces copy, ad-creative produces visual concepts and image-gen prompts
 - **marketing-strategist** — positioning, audience segmentation, go-to-market strategy, and campaign brief authoring
 - **marketing-copywriter** — ad copy, landing page copy, email sequences, social posts, taglines, and CTAs
 - **ad-creative** — visual concept direction, creative briefs, and image-gen prompts for paid and organic channels
 
 **Project intelligence**
-- `/hive:context-snapshot` — JSON snapshot of epics, stories, triage, metrics
-- `/hive:metrics-check` — post-merge metric verdicts
-- `/hive:why` — query decision provenance from the knowledge graph
-- `/hive:register-project` — register a project for cross-project KG bootstrap
-- `/hive:find-skills` — mine recurring patterns for new skills
-- `/hive:write-skill` — scaffold a new skill from a brief
-- `/hive:meta-optimize` — run public meta-improvement experiments
+- `/plugin-hive:context-snapshot` — JSON snapshot of epics, stories, triage, metrics
+- `/plugin-hive:metrics-check` — post-merge metric verdicts
+- `/plugin-hive:find-skills` — mine recurring patterns for new skills
+- `/plugin-hive:write-skill` — scaffold a new skill from a brief
 
 **Optional Integrations**
-Hive works out of the box after `/hive:kickoff`. Add these only when you want the corresponding execution substrate:
-- `/hive:multica-init` — one-time Multica execution substrate setup
-- `/hive:sandbox-setup` — one-time Sandcastle/Codex sandbox auth setup
-- `/hive:sandcastle-gh-init` — GitHub Actions glue for Sandcastle execution
+Hive works out of the box after `/plugin-hive:kickoff`. Add these only when you want the corresponding execution substrate:
+- `/plugin-hive:multica-init` — one-time Multica execution substrate setup
+- `/plugin-hive:sandcastle-gh-init` — GitHub Actions glue for Sandcastle execution
 
-Then opt in through `hive.config.yaml` or `HIVE_EXECUTION_MODE` when you want `/hive:execute` to use that path.
+Then opt in through `hive.config.yaml` or `HIVE_EXECUTION_MODE` when you want `/plugin-hive:execute` to use that path.
 
 **Advanced helper**
-- `/hive:grill` — adversarial design stress-test, usually invoked by `/hive:plan`
+- `/plugin-hive:grill` — adversarial design stress-test, usually invoked by `/plugin-hive:plan`
 
 ---
 
@@ -168,7 +163,7 @@ Hive's four core flows (`/plan`, `/execute`, `/test`, `/review`) run on a determ
 ### How it works
 
 ```
-/hive:execute
+/plugin-hive:execute
     │
     ▼
 DAG Executor (deterministic)
@@ -199,7 +194,7 @@ execution:
 **Env override** — `HIVE_EXECUTION_MODE` overrides the `execution.mode` knob for a single run:
 
 ```bash
-HIVE_EXECUTION_MODE=multica /hive:execute my-epic
+HIVE_EXECUTION_MODE=multica /plugin-hive:execute my-epic
 ```
 
 Precedence (highest → lowest):
@@ -215,7 +210,7 @@ Before enabling Multica mode:
 
 1. **Multica daemon running** — `multica daemon start` (or the daemon must be running in background).
 2. **Workspace config** — `~/.multica/config.json` must have `server_url`, `token`, and `workspace_id` set (or pass via `MULTICA_SERVER_URL`, `MULTICA_TOKEN`, `MULTICA_WORKSPACE_ID`).
-3. **Repo bind** — run `/hive:multica-init` to bind the project's git repository URL to the workspace. Without this, each Multica task workdir has no repo and agents cannot commit output. Binding is idempotent; run it once per project.
+3. **Repo bind** — run `/plugin-hive:multica-init` to bind the project's git repository URL to the workspace. Without this, each Multica task workdir has no repo and agents cannot commit output. Binding is idempotent; run it once per project.
 4. **Codex agents for headless runs (R1)** — Multica Studio's keychain/launchd root means Claude agents 401 when running without a GUI session. Route nodes that must run headless to Codex agents via `agent_backends` in `hive.config.yaml`. See [Operations Guide — DAG-on-Multica](docs/operations-guide.md#dag-on-multica-substrate) for details.
 
 ---
